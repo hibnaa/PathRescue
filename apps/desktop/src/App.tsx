@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, asFailure, type Analysis, type Failure, type Preview, type Progress, type Settings, type Status } from "./api";
 import { adapterName, I18nContext, makeT, type Key, type Lang } from "./i18n";
 import { Apps } from "./pages/Apps";
@@ -59,7 +59,7 @@ function Shell({ status, refresh, setStatus }: {
   const i18n = useMemoI18n(status);
   const { t } = i18n;
   const errorText = useErrorText();
-  const [page, setPage] = useState<Page>("overview");
+  const [page, go] = useState<Page>("overview");
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [approvals, setApprovals] = useState<Approvals>({});
@@ -67,10 +67,12 @@ function Shell({ status, refresh, setStatus }: {
   const [names, setNames] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<Toast | null>(null);
 
-  const go = useCallback((p: Page) => {
-    setPage(p);
-    requestAnimationFrame(() => document.getElementById("content")?.focus());
-  }, []);
+  // Focus moves together with the content. Doing it later could take it away from where the user just went.
+  const shown = useRef(page);
+  useLayoutEffect(() => {
+    if (shown.current !== page) document.getElementById("content")?.focus();
+    shown.current = page;
+  }, [page]);
   const fail = useCallback((e: unknown) => {
     const f = asFailure(e);
     setToast({ text: `${errorText(f)} (${f.message})`, bad: true });

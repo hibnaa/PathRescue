@@ -91,6 +91,7 @@ export class Lab {
     await this.page.reload();
     await this.page.waitForSelector("nav");
   }
+  get pid() { return this.child!.pid!; }
   get running() { return !!this.child && this.child.exitCode === null && this.child.signalCode === null; }
   async exited() {
     const until = Date.now() + 10_000;
