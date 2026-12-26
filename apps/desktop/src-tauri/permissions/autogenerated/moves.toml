@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-moves"
+description = "Enables the moves command without any pre-configured scope."
+commands.allow = ["moves"]
+
+[[permission]]
+identifier = "deny-moves"
+description = "Denies the moves command without any pre-configured scope."
+commands.deny = ["moves"]
