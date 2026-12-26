@@ -39,10 +39,11 @@ export function Repairs({ names, toast, fail, reload }: Shared) {
           <div className="between">
             <label className="pick"><input type="checkbox" aria-label={t("repairs.select", { app: names[r.adapter] ?? r.adapter })} disabled={!undoable(r)} checked={picked.has(r.id)}
               onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />
-              <h2>{names[r.adapter] ?? r.adapter}</h2></label>
+              <h2>{names[r.adapter] ?? (r.adapter || r.id)}</h2></label>
             <span className={`state s-${r.state}`}>{t(`state.${r.state}`)}</span>
           </div>
           <p className="muted">{date(r.created_at)} · {t("repairs.files", { n: r.files.length })} · {t("repairs.backup", { s: bytes(r.backup_bytes) })}</p>
+          {r.state === "damaged" && <p className="note bad">{t("repairs.damaged")}</p>}
           {r.fixes.slice(0, 5).map((f, i) => <PathDiff key={i} from={f.old} to={f.new} />)}
           {!!r.conflicts.length && <div className="note bad"><p>{t("repairs.conflict")}</p><ul>{r.conflicts.map((c, i) => <li key={i} className="mono small">{c}</li>)}</ul></div>}
           <details><summary>{t("repairs.show_files")}</summary><ul className="plain">{r.files.slice(0, 100).map((f) => <li key={f}><PathText path={f} /></li>)}</ul></details>

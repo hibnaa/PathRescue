@@ -176,7 +176,7 @@ del { background: var(--signal-soft); }
 ins { background: var(--accent-soft); }
 .state { font-weight: 600; white-space: nowrap; }
 .s-committed { color: var(--accent); }
-.s-incomplete, .s-conflicted { color: var(--signal-text); }
+.s-incomplete, .s-conflicted, .s-damaged { color: var(--signal-text); }
 .panel { display: grid; gap: 10px; }
 .moves li { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .moves small { padding-left: 18px; }

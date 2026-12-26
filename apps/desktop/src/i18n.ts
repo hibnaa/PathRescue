@@ -70,7 +70,7 @@ const en = {
   "repairs.confirm": "Restore the original files?", "repairs.confirm_text": "References will point to the old locations again. Changes that applications made since then are kept where possible.",
   "repairs.forget_confirm": "Delete this backup?", "repairs.forget_text": "The repair stays, but it can no longer be undone.", "repairs.files": "{n} {n:file:files}", "repairs.backup": "Backup {s}", "repairs.select": "Select repair of {app}",
   "repairs.restored": "Original files restored", "repairs.conflict": "Some files changed since the repair and were left as they are", "repairs.show_files": "Changed files",
-  "state.prepared": "Not started", "state.committed": "Repaired", "state.incomplete": "Interrupted", "state.rolled_back": "Restored", "state.conflicted": "Partly restored",
+  "state.prepared": "Not started", "state.committed": "Repaired", "state.incomplete": "Interrupted", "state.rolled_back": "Restored", "state.conflicted": "Partly restored", "state.damaged": "Backup damaged", "repairs.damaged": "The records of this repair fail their checksum, so PathRescue will not restore from them. The copies are in the backups folder of PathRescue's data.",
 
   "moves.title": "Move history", "moves.empty": "No moves recorded", "moves.empty_text": "PathRescue notices moves in indexed folders at the next scan, or while following moves is on.", "moves.clear": "Clear history", "moves.clear_confirm": "Clear the move history?",
   "moves.clear_text": "Links to files that moved in the past may then be harder to repair.", "moves.method.file_id": "By file id", "moves.method.journal": "By change journal", "moves.method.inferred": "Inferred", "moves.cross": "other drive", "moves.found": "{n} {n:move:moves} detected",
@@ -166,7 +166,7 @@ const tr: Record<Key, string> = {
   "repairs.confirm": "Özgün dosyalar geri yüklensin mi?", "repairs.confirm_text": "Başvurular yeniden eski konumları gösterecek. Uygulamaların o zamandan beri yaptığı değişiklikler mümkün olduğunca korunur.",
   "repairs.forget_confirm": "Bu yedek silinsin mi?", "repairs.forget_text": "Onarım kalır ama artık geri alınamaz.", "repairs.files": "{n} dosya", "repairs.backup": "Yedek {s}", "repairs.select": "{app} onarımını seç",
   "repairs.restored": "Özgün dosyalar geri yüklendi", "repairs.conflict": "Bazı dosyalar onarımdan sonra değişmiş; oldukları gibi bırakıldı", "repairs.show_files": "Değişen dosyalar",
-  "state.prepared": "Başlamadı", "state.committed": "Onarıldı", "state.incomplete": "Yarıda kaldı", "state.rolled_back": "Geri yüklendi", "state.conflicted": "Kısmen geri yüklendi",
+  "state.prepared": "Başlamadı", "state.committed": "Onarıldı", "state.incomplete": "Yarıda kaldı", "state.rolled_back": "Geri yüklendi", "state.conflicted": "Kısmen geri yüklendi", "state.damaged": "Yedek bozuk", "repairs.damaged": "Bu onarımın kayıtları bütünlük denetiminden geçmiyor, bu yüzden PathRescue bunlardan geri yükleme yapmaz. Kopyalar PathRescue verilerinin backups klasöründe.",
 
   "moves.title": "Taşıma geçmişi", "moves.empty": "Kayıtlı taşıma yok", "moves.empty_text": "PathRescue, dizindeki klasörlerde yapılan taşımaları bir sonraki taramada veya taşıma takibi açıkken fark eder.", "moves.clear": "Geçmişi temizle", "moves.clear_confirm": "Taşıma geçmişi temizlensin mi?",
   "moves.clear_text": "Geçmişte taşınan dosyaların bağlantılarını onarmak zorlaşabilir.", "moves.method.file_id": "Dosya kimliğiyle", "moves.method.journal": "Değişiklik günlüğüyle", "moves.method.inferred": "Çıkarım", "moves.cross": "başka sürücü", "moves.found": "{n} taşıma algılandı",

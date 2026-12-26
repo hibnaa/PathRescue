@@ -18,7 +18,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -145,9 +145,6 @@ enum Event {
         #[serde(default)]
         locators: Vec<Vec<String>>,
     },
-    Done {
-        op: usize,
-    },
     Committed,
     Undone {
         op: usize,
@@ -170,6 +167,8 @@ pub enum State {
     RolledBack,
     /// Some operations could not be undone because the files changed since.
     Conflicted,
+    /// The records of this repair fail their checksum, so nothing is restored from them.
+    Damaged,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -329,7 +328,6 @@ impl Engine {
                     Err(u) => Error::Refused(format!("{e}; restoring the original files also failed: {u}")),
                 });
             }
-            log(&mut journal, &Event::Done { op: i })?;
             crash_point(&format!("done:{i}"));
         }
         log(&mut journal, &Event::Committed)?;
@@ -353,9 +351,18 @@ impl Engine {
         let mut v = vec![];
         if let Ok(rd) = fs::read_dir(&self.dir) {
             for e in rd.flatten().filter(|e| e.path().join("plan.json").is_file()) {
-                if let Ok(r) = self.record(&e.file_name().to_string_lossy()) {
-                    v.push(r);
-                }
+                let id = e.file_name().to_string_lossy().into_owned();
+                v.push(self.record(&id).unwrap_or_else(|_| Record {
+                    created_at: id.split('-').next().and_then(|t| t.parse().ok()).unwrap_or_default(),
+                    id,
+                    adapter: String::new(),
+                    state: State::Damaged,
+                    fixes: vec![],
+                    ops: 0,
+                    files: vec![],
+                    conflicts: vec![],
+                    backup_bytes: 0,
+                }));
             }
         }
         v.sort_by(|a, b| (b.created_at, &b.id).cmp(&(a.created_at, &a.id)));
@@ -364,13 +371,15 @@ impl Engine {
 
     pub fn load(&self, id: &str) -> Result<Plan> {
         let p = self.txn(id)?.join("plan.json");
-        serde_json::from_slice(&fs::read(&p).at(&p)?).map_err(|e| Error::Refused(format!("damaged backup record: {e}")))
+        let bytes = fs::read(&p).at(&p)?;
+        // A plan names the files to restore, so even one flipped bit must not get through.
+        unseal_line(&bytes).and_then(|b| serde_json::from_slice(b).ok()).ok_or_else(|| damaged(&p))
     }
 
     /// Deletes the backup of a finished repair; it can no longer be rolled back afterwards.
     pub fn forget(&self, id: &str) -> Result<()> {
         let _lock = self.lock()?;
-        if self.record(id)?.state == State::Incomplete {
+        if self.record(id).is_ok_and(|r| r.state == State::Incomplete) {
             return Err(Error::Refused("an interrupted repair must be restored first".into()));
         }
         let d = self.txn(id)?;
@@ -431,9 +440,9 @@ impl Engine {
     fn journal(&self, id: &str) -> Result<File> {
         let p = self.txn(id)?.join("journal.log");
         let f = OpenOptions::new().create(true).append(true).open(&p).at(&p)?;
-        // A torn last line from a crash must not swallow the next event.
-        if f.metadata().at(&p)?.len() > 0 {
-            (&f).write_all(b"\n").at(&p)?;
+        // Marks a line torn by a crash, which is harmless, apart from one that was damaged later.
+        if !matches!(fs::read(&p).at(&p)?.last(), None | Some(b'\n')) {
+            (&f).write_all(TORN).at(&p)?;
         }
         Ok(f)
     }
@@ -441,19 +450,19 @@ impl Engine {
     fn read_log(&self, id: &str) -> Result<Log> {
         let mut l = Log::default();
         let p = self.txn(id)?.join("journal.log");
-        let Ok(f) = File::open(&p) else { return Ok(l) };
-        for line in BufReader::new(f).split(b'\n') {
-            let line = line.at(&p)?;
-            match serde_json::from_slice::<Event>(&line) {
-                Ok(Event::Prepared) => l.prepared = true,
-                Ok(Event::Begin { op, after, locators }) => {
+        let Ok(bytes) = fs::read(&p) else { return Ok(l) };
+        // Whatever follows the last line break was cut off before its action could begin.
+        for line in bytes.split_inclusive(|b| *b == b'\n').filter(|l| l.ends_with(b"\n") && !l.ends_with(TORN)) {
+            let event = unseal_line(&line[..line.len() - 1]).and_then(|b| serde_json::from_slice::<Event>(b).ok());
+            match event.ok_or_else(|| damaged(&p))? {
+                Event::Prepared => l.prepared = true,
+                Event::Begin { op, after, locators } => {
                     l.begun.insert(op, (after, locators));
                 }
-                Ok(Event::Done { .. }) | Err(_) => {}
-                Ok(Event::Committed) => l.committed = true,
-                Ok(Event::Undone { op }) => l.undone.push(op),
-                Ok(Event::Conflict { op, message }) => l.conflicts.push((op, message)),
-                Ok(Event::RolledBack) => l.rolled_back = true,
+                Event::Committed => l.committed = true,
+                Event::Undone { op } => l.undone.push(op),
+                Event::Conflict { op, message } => l.conflicts.push((op, message)),
+                Event::RolledBack => l.rolled_back = true,
             }
         }
         Ok(l)
@@ -489,7 +498,7 @@ impl Engine {
                     }
                 }
             }
-            write_synced(&dir.join("plan.json"), &serde_json::to_vec(plan).expect("plan"))?;
+            write_synced(&dir.join("plan.json"), &seal_line(&serde_json::to_vec(plan).expect("plan")))?;
             log(&mut self.journal(&plan.id)?, &Event::Prepared)
         })();
         if r.is_err() {
@@ -504,7 +513,7 @@ impl Engine {
         };
         match op {
             Op::EditText { path, format, edits, keep_mtime } => {
-                let expect = plan.hashes.get(path).ok_or_else(|| Error::Refused("plan is not sealed".into()))?;
+                let expect = original_hash(plan, path)?;
                 swap(path, &plan.id, *keep_mtime, |bytes| {
                     if hash(bytes) != *expect {
                         return Err(Error::Changed(path.clone()));
@@ -518,7 +527,7 @@ impl Engine {
                 })
             }
             Op::EditShortcut { path, target, working_dir, icon } => {
-                let expect = plan.hashes.get(path).ok_or_else(|| Error::Refused("plan is not sealed".into()))?;
+                let expect = original_hash(plan, path)?;
                 swap(path, &plan.id, false, |bytes| {
                     if hash(bytes) != *expect {
                         return Err(Error::Changed(path.clone()));
@@ -610,7 +619,7 @@ impl Engine {
             Op::EditText { path, format, edits, keep_mtime } => {
                 remove_temp(path, &plan.id);
                 let current = hash(&fs::read(path).at(path)?);
-                let before = &plan.hashes[path];
+                let before = original_hash(plan, path)?;
                 if current == *before {
                     return Ok(());
                 }
@@ -632,11 +641,11 @@ impl Engine {
             Op::EditShortcut { path, .. } => {
                 remove_temp(path, &plan.id);
                 let current = hash(&fs::read(path).at(path)?);
-                if current == plan.hashes[path] {
+                if current == *original_hash(plan, path)? {
                     return Ok(());
                 }
                 let backup = fs::read(&bak).at(&bak)?;
-                if hash(&backup) != plan.hashes[path] {
+                if hash(&backup) != *original_hash(plan, path)? {
                     return Err(Error::Refused(format!("backup of {} is damaged", path.display())));
                 }
                 swap(path, &plan.id, false, |bytes| {
@@ -684,12 +693,33 @@ impl Engine {
     }
 }
 
+fn original_hash<'a>(plan: &'a Plan, path: &Path) -> Result<&'a String> {
+    plan.hashes.get(path).ok_or_else(|| Error::Refused("plan is not sealed".into()))
+}
+
 fn hash(b: &[u8]) -> String {
     blake3::hash(b).to_hex().to_string()
 }
 
+const TORN: &[u8] = b"~\n";
+const CHECK: usize = 16;
+
+/// Prefixes a record with a checksum.
+fn seal_line(json: &[u8]) -> Vec<u8> {
+    [&hash(json).as_bytes()[..CHECK], b" ", json].concat()
+}
+
+fn unseal_line(line: &[u8]) -> Option<&[u8]> {
+    let json = line.get(CHECK + 1..)?;
+    (line[..CHECK] == hash(json).as_bytes()[..CHECK] && line[CHECK] == b' ').then_some(json)
+}
+
+fn damaged(p: &Path) -> Error {
+    Error::Refused(format!("{} is damaged; nothing was restored from it", p.display()))
+}
+
 fn log(f: &mut File, e: &Event) -> Result<()> {
-    let mut line = serde_json::to_vec(e).expect("event");
+    let mut line = seal_line(&serde_json::to_vec(e).expect("event"));
     line.push(b'\n');
     f.write_all(&line).and_then(|_| f.sync_data()).at("journal.log")
 }

@@ -23,7 +23,7 @@ export interface Settings {
   edit_config_files: boolean; watch: boolean; watch_interval_secs: number; check_network: boolean;
 }
 export interface Fix { old: string; new: string }
-export type RepairState = "prepared" | "committed" | "incomplete" | "rolled_back" | "conflicted";
+export type RepairState = "prepared" | "committed" | "incomplete" | "rolled_back" | "conflicted" | "damaged";
 export interface Record_ {
   id: string; created_at: number; adapter: string; state: RepairState; fixes: Fix[]; ops: number; files: string[];
   conflicts: string[]; backup_bytes: number;
