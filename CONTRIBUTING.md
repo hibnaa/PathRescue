@@ -45,3 +45,5 @@ $env:PATHRESCUE_HOME = "C:\some\empty\folder"
 Commit messages use the imperative and explain why when that is not obvious. Texts in the interface live in `apps/desktop/src/i18n.ts`, in English and Turkish; a test checks that both have the same placeholders.
 
 By contributing you agree that your work is licensed under the [MIT license](LICENSE).
+
+After changing dependencies, run `python scripts/third-party-licenses.py`. Publishing a version is described in [docs/RELEASING.md](docs/RELEASING.md).

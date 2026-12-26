@@ -53,3 +53,7 @@ CPU time is counted in steps of 15.6 ms, so 0.26% is a single step. An earlier r
 
 - **Desktop PC**: AMD Ryzen 5 5600 (12 threads), 32 GB RAM, NTFS, Windows 11 build 26300, Microsoft Defender active
 - **GitHub runner** (`windows-latest`, shared virtual machine): AMD EPYC 9V74, 4 logical processors, NTFS. [Workflow run](https://github.com/hibnaa/PathRescue/actions/runs/51998203604). A million files were created there and not on the desktop PC, because the NTFS file table never shrinks again.
+
+## Background process
+
+Release build of 0.2.0 on the desktop PC, following one folder tree with 87,715 entries for a minute, checking every 15 seconds, while nothing moved: 2 MB of private memory (13 MB working set), 0.09 s of processor time in 60 s, no child processes.
