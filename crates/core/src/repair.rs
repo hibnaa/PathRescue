@@ -494,7 +494,7 @@ impl Engine {
                     if fs::metadata(path).at(path)?.len() <= MAX_DB_COPY {
                         let src = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
                         src.busy_timeout(Duration::from_secs(2))?;
-                        src.backup("main", &bak, None)?;
+                        src.backup("main", &bak, None::<fn(rusqlite::backup::Progress)>)?;
                     }
                 }
             }
