@@ -6,3 +6,6 @@ dist/
 /apps/desktop/test-results/
 /apps/desktop/playwright-report/
 .env*
+
+/release/
+/release-notes.md
