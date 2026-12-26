@@ -337,8 +337,10 @@ fn score(missing: &Path, h: &Hints, path: PathBuf, mv: Option<bool>, moved: &[Re
             Some(_) => s.against(Fact::DifferentSize, 30),
             None => {}
         }
-        // Two seconds of tolerance for copies through FAT volumes.
-        if h.mtime.is_some_and(|t| (t - m.mtime).abs() <= 20_000_000) {
+        // Two seconds of tolerance for copies through FAT volumes. A file whose size changed was written
+        // to, so an equal time is then a coincidence.
+        let resized = s.evidence.iter().any(|e| e.fact == Fact::DifferentSize);
+        if !resized && h.mtime.is_some_and(|t| (t - m.mtime).abs() <= 20_000_000) {
             s.add(Fact::SameModified, 20);
         }
         if let (Some(want), true, false) = (&h.hash, h.size == Some(m.size), m.is_remote) {

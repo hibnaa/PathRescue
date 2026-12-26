@@ -87,6 +87,24 @@ fn deleted_file_yields_no_verified_match() {
     assert!(m.candidates.iter().all(|c| c.level == Level::Weak), "{m:?}");
 }
 
+/// Files unpacked or created together share their times. That says nothing if the size differs.
+#[test]
+fn equal_times_do_not_support_a_file_of_another_size() {
+    use std::os::windows::fs::FileTimesExt;
+    let l = lab();
+    let f = l.put("a/only.txt", &[5; 1000]);
+    let other = l.put("b/only.txt", &[6; 400]);
+    let m = fs::metadata(&f).unwrap();
+    let times = fs::FileTimes::new().set_modified(m.modified().unwrap()).set_created(m.created().unwrap());
+    fs::File::options().write(true).open(&other).unwrap().set_times(times).unwrap();
+    l.s.remember(&f).unwrap();
+    fs::remove_file(&f).unwrap();
+    l.scan();
+    let m = l.find(&f, Hints::default());
+    assert!(has(&m, 0, Fact::SameCreated) && has(&m, 0, Fact::DifferentSize), "{m:?}");
+    assert_eq!(m.candidates[0].level, Level::Weak, "{m:?}");
+}
+
 #[test]
 fn repositories_match_by_remote_even_when_renamed() {
     let l = lab();
