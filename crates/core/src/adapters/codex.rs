@@ -258,7 +258,7 @@ impl Adapter for Codex {
         for t in load_threads(cx, None)? {
             let Some(new) = rebase_history(&t.cwd, fixes) else { continue };
             // A thread whose log cannot be updated would snap back, so leave it out entirely.
-            if t.rollout.extension().is_none_or(|e| e != "jsonl") || !t.rollout.is_file() {
+            if t.rollout.extension().is_none_or(|e| e != "jsonl") || !may_open(cx, &t.rollout) || !t.rollout.is_file() {
                 out.notes.push(Note::new("log_missing", t.rollout.display()));
                 continue;
             }

@@ -47,6 +47,7 @@ A review by the developers of version 0.1.0, not by an independent party.
 | Setting a shortcut's target silently changed its working folder | Wrong working folder | Set and verified explicitly |
 | Repeated scans of FAT and exFAT drives missed new files | Moves to USB drives were not found | Folders on these drives are always read |
 | Backups were stored in the folder the program is installed to | Deleting that folder by hand would have deleted the backups | Separate folder; the release test checks that data survives uninstalling |
+| A recently opened `.code-workspace` on a network share was opened without permission | Windows could send credentials to that server | Checked before opening; tested with a real share |
 | After a restore, the overview still showed the results of the repaired state | Misleading "no broken links" | Results are discarded |
 
 ## Dependencies

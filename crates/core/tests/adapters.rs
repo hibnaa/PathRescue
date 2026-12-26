@@ -439,11 +439,38 @@ fn network_paths_are_not_probed_or_called_broken() {
         &l.home.join(".claude.json"),
         &json!({"projects":{"//no-such-server/share/p":{},"\\\\no-such-server\\share\\q":{}}}).to_string(),
     );
-    let t = std::time::Instant::now();
     let a = l.analyze();
-    assert!(t.elapsed().as_secs() < 2);
     assert!(a.issues.iter().all(|i| i.status == Status::Offline));
     assert_eq!(a.issues.len(), 1, "only the unambiguous UNC spelling is a path");
+}
+
+/// Uses a share that really exists, so that touching it would change the result. The administrative
+/// share needs elevation, which CI machines have.
+#[test]
+fn existing_network_paths_are_not_touched_without_permission() {
+    let mut l = lab();
+    let dir = fs::canonicalize(&l.work).unwrap();
+    let dir = dir.to_str().unwrap().trim_start_matches(r"\\?\");
+    let share = format!(r"\\127.0.0.1\{}$\{}", &dir[..1], &dir[3..]);
+    if !Path::new(&share).is_dir() {
+        eprintln!("skipped: {share} is not accessible");
+        return;
+    }
+    let gone = l.work.join("gone");
+    write(&l.work.join("a.code-workspace"), &json!({"folders":[{"path": gone}]}).to_string());
+    write(
+        &l.home.join("AppData\\Roaming\\Code\\User\\workspaceStorage\\1\\workspace.json"),
+        &json!({"workspace": format!(r"{share}\a.code-workspace")}).to_string(),
+    );
+    write(&l.home.join(".claude.json"), &json!({"projects":{&share:{}}}).to_string());
+
+    let a = l.analyze();
+    assert_eq!(a.issues.len(), 2, "{:?}", a.issues);
+    assert!(a.issues.iter().all(|i| i.status == Status::Offline), "{:?}", a.issues);
+
+    l.set.check_network = true;
+    let a = l.analyze();
+    assert_eq!(a.issues.iter().map(|i| (i.path.clone(), i.status)).collect::<Vec<_>>(), [(gone, Status::Broken)]);
 }
 
 #[test]

@@ -99,11 +99,15 @@ pub fn workspace_id(folder: &Path) -> Option<String> {
 }
 
 /// `.code-workspace` files VS Code knows about.
-fn workspace_files(i: &Install) -> Vec<PathBuf> {
+fn workspace_files(cx: &Ctx, i: &Install) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = vec![];
     let mut add = |value: &str| {
         if let Some(p) = paths::parse(value).map(|p| p.path) {
-            if p.extension().is_some_and(|e| e == "code-workspace") && p.is_file() && !v.contains(&p) {
+            if p.extension().is_some_and(|e| e == "code-workspace")
+                && may_open(cx, &p)
+                && p.is_file()
+                && !v.contains(&p)
+            {
                 v.push(p);
             }
         }
@@ -181,7 +185,7 @@ impl Adapter for VsCode {
                     Err(e) => out.problem(&f, e),
                 }
             }
-            for f in workspace_files(&i) {
+            for f in workspace_files(cx, &i) {
                 match read_nodes(&f, Format::Json) {
                     Ok(nodes) => {
                         let from = out.refs.len();
@@ -215,7 +219,7 @@ impl Adapter for VsCode {
 
     fn propose(&self, cx: &Ctx, fixes: &[Fix], out: &mut Proposal) -> Result<()> {
         for i in installs(cx.env) {
-            for f in workspace_files(&i) {
+            for f in workspace_files(cx, &i) {
                 let nodes = read_nodes(&f, Format::Json)?;
                 let edits = edits_for(&nodes, fixes, &mut out.notes, true, is_folder_path);
                 push_text_op(out, &f, Format::Json, edits, false);

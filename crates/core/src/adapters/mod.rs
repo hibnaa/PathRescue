@@ -145,6 +145,13 @@ pub(crate) fn read_nodes(path: &Path, format: Format) -> Result<Vec<Node>> {
     formats::scan(format, &read_text(path)?)
 }
 
+/// Whether a path found in application data may be opened. Merely touching a network path can send
+/// credentials to its server, so that needs the user's permission.
+pub(crate) fn may_open(cx: &Ctx, path: &Path) -> bool {
+    cx.settings.check_network
+        || crate::paths::parse(&path.to_string_lossy()).is_some_and(|p| !crate::paths::is_unc(&p.path))
+}
+
 pub(crate) fn missing(path: &Path) -> bool {
     platform::presence(path) == Presence::Missing
 }
