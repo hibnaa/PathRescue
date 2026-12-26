@@ -4,7 +4,7 @@ An adapter tells PathRescue where an application keeps paths. There are two kind
 
 ## Adapter files
 
-An adapter file is a TOML document. It describes files and values, and cannot run code. Put it in `%LOCALAPPDATA%\PathRescue\adapters` (or `data\adapters` beside the portable version), choose **Reload** under **Applications & adapters**, and switch it on.
+An adapter file is a TOML document. It describes files and values, and cannot run code. Put it in `%LOCALAPPDATA%\PathRescue Data\adapters` (or `data\adapters` beside the portable version), choose **Reload** under **Applications & adapters**, and switch it on.
 
 [`windows-terminal.toml`](../examples/adapters/windows-terminal.toml) is a complete example.
 

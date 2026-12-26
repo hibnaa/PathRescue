@@ -1,5 +1,5 @@
 # Windows Terminal: folders and images referenced by profiles.
-# Copy this file to %LOCALAPPDATA%\PathRescue\adapters and enable it under "Adapters".
+# Copy this file to "%LOCALAPPDATA%\PathRescue Data\adapters" and switch it on under "Applications & adapters".
 
 schema = 1
 id = "windows-terminal"

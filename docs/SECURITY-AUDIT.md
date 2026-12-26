@@ -24,7 +24,7 @@ A review by the developers of version 0.1.0, not by an independent party.
 ## Privacy
 
 - PathRescue contains no code for network connections. The window's content policy blocks external addresses.
-- The index, the settings and the backups are in `%LOCALAPPDATA%\PathRescue`, protected like the rest of the profile. **Backups contain copies of session logs** and stay until you delete them.
+- The index, the settings and the backups are in `%LOCALAPPDATA%\PathRescue Data`, protected like the rest of the profile. Uninstalling does not remove them. **Backups contain copies of session logs** and stay until you delete them.
 - The diagnostics report is built from counts, versions and codes. Error texts pass a filter that hides paths, addresses and e-mail addresses.
 
 ## Attack surface
@@ -46,6 +46,7 @@ A review by the developers of version 0.1.0, not by an independent party.
 | The bundled SQLite had a known vulnerability (RUSTSEC-2026-0459) | Medium severity | Updated |
 | Setting a shortcut's target silently changed its working folder | Wrong working folder | Set and verified explicitly |
 | Repeated scans of FAT and exFAT drives missed new files | Moves to USB drives were not found | Folders on these drives are always read |
+| Backups were stored in the folder the program is installed to | Deleting that folder by hand would have deleted the backups | Separate folder; the release test checks that data survives uninstalling |
 | After a restore, the overview still showed the results of the repaired state | Misleading "no broken links" | Results are discarded |
 
 ## Dependencies

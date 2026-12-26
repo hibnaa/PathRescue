@@ -51,6 +51,7 @@ impl Env {
     }
 
     pub fn data_dir(&self) -> PathBuf {
-        self.local_app_data.join("PathRescue")
+        // The installer puts the program in `PathRescue`. Backups must not sit among its files.
+        self.local_app_data.join("PathRescue Data")
     }
 }

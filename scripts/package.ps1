@@ -11,7 +11,7 @@ Copy-Item "target/release/bundle/nsis/PathRescue_${version}_x64-setup.exe" $out
 $portable = New-Item -ItemType Directory "target/portable-$version/PathRescue" -Force
 Copy-Item target/release/PathRescue.exe, target/release/pathrescue-cli.exe, LICENSE $portable
 # The marker makes the application keep its data in "data" next to the program.
-Set-Content "$portable/portable" 'Delete this file to keep data in %LOCALAPPDATA%\PathRescue instead.'
+Set-Content "$portable/portable" 'Delete this file to keep data in %LOCALAPPDATA%\PathRescue Data instead.'
 Compress-Archive -Path $portable -DestinationPath "$out/PathRescue_${version}_x64-portable.zip" -Force
 
 $sums = Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {

@@ -56,7 +56,9 @@ $id = (& $cli --json history | ConvertFrom-Json)[0].id
 if ((Get-Content $session | ConvertFrom-Json).cwd -ne $old) { throw 'the session was not restored' }
 Write-Host 'ok: index, find, dry run, repair and restore'
 
-# Installer.
+# Installer. Data and backups must survive uninstalling.
+$data = New-Item -ItemType Directory "$env:LOCALAPPDATA\PathRescue Data\backups" -Force
+Set-Content "$data\keep.txt" 'x'
 $setup = Get-Item "$Folder/*setup.exe"
 if ((Start-Process $setup '/S' -Wait -PassThru).ExitCode) { throw 'the installer failed' }
 $key = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PathRescue
@@ -66,4 +68,6 @@ if ((Start-Process "$dir\uninstall.exe" '/S' -Wait -PassThru).ExitCode) { throw 
 $until = (Get-Date).AddSeconds(30)
 while ((Test-Path "$dir\PathRescue.exe") -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
 if (Test-Path "$dir\PathRescue.exe") { throw 'the program is still there after uninstalling' }
-Write-Host 'ok: installs, starts and uninstalls'
+if (Test-Path $dir) { throw "left behind: $(Get-ChildItem $dir -Recurse -Name)" }
+if (-not (Test-Path "$data\keep.txt")) { throw 'uninstalling removed the backups' }
+Write-Host 'ok: installs, starts and uninstalls, and keeps backups'

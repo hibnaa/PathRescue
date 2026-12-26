@@ -91,7 +91,7 @@ impl Lab {
 fn snapshot(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     let mut v = vec![];
     for e in fs::read_dir(root).unwrap().flatten() {
-        if e.path().ends_with("PathRescue") {
+        if e.path().ends_with("PathRescue Data") {
             continue;
         }
         if e.path().is_dir() {

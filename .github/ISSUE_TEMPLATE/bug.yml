@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: "**Do not attach session logs, settings files or unedited screenshots.** They can contain private data. If files were damaged or lost, keep the folder `%LOCALAPPDATA%\\PathRescue\\backups` and do not repair anything else for now."
+      value: "**Do not attach session logs, settings files or unedited screenshots.** They can contain private data. If files were damaged or lost, keep the folder `%LOCALAPPDATA%\\PathRescue Data\\backups` and do not repair anything else for now."
   - type: textarea
     id: what
     attributes: { label: What happened, and what did you expect? }
