@@ -1,4 +1,4 @@
-//! `pathrescue`: scriptable access to the same engine the desktop app uses.
+//! `pathrescue-cli`: scriptable access to the same engine the desktop app uses.
 
 use clap::{Parser, Subcommand};
 use pathrescue_core::analysis::{Analysis, Rescue, Selection, Status};
@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(name = "pathrescue", version, about = "Find and safely repair references to moved files and folders")]
+#[command(name = "pathrescue-cli", version, about = "Find and safely repair references to moved files and folders")]
 struct Cli {
     /// Use another user profile folder instead of the current user's.
     #[arg(long, global = true, value_name = "DIR")]
@@ -141,7 +141,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                     if cli.json {
                         print_json(&r);
                     } else {
-                        println!("Repaired. To undo: pathrescue restore {}", r.id);
+                        println!("Repaired. To undo: pathrescue-cli restore {}", r.id);
                     }
                 }
             }
@@ -157,7 +157,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 }
             }
             for p in r.needs_rescan {
-                eprintln!("note: {} needs `pathrescue index` to catch up", p.display());
+                eprintln!("note: {} needs `pathrescue-cli index` to catch up", p.display());
             }
         }
         Command::History => {
