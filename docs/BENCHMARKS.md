@@ -7,21 +7,21 @@ All numbers come from the programs named here and were not edited. Your results 
 `cargo run --release --example bench -p pathrescue-core -- <files>` creates small synthetic files, 20 per folder, and measures the operations below. Every tenth file is called `README.md` or `index.txt`, so many share a name. The files were just created and are in the **file cache**; the first index after a restart takes longer, depending on the disk.
 
 <!-- core -->
-|  | Desktop PC |
-| --- | --- |
-| Files and folders | 105,203 |
-| First index | 747 ms |
-| Scan again, nothing changed | 102 ms |
-| Scan again, reading every folder | 461 ms |
-| Ask the change journal 100 times, nothing changed | 20 ms |
-| Recover 100 moved folders | 52 ms |
-| Look up 1,000 paths in the database | 43 ms |
-| Find new locations for 1,000 broken links | 510 ms |
-| Repair 200 session logs of 1 MB | 5.83 s |
-| Restore them | 2.45 s |
-| Read / written during the first index | 15 / 30 MB |
-| Peak memory while indexing and searching | 30 MB |
-| Database | 15 MB |
+|  | Desktop PC | GitHub runner |
+| --- | --- | --- |
+| Files and folders | 105,203 | 1,052,021 |
+| First index | 747 ms | 65.17 s |
+| Scan again, nothing changed | 102 ms | 1.05 s |
+| Scan again, reading every folder | 461 ms | 3.86 s |
+| Ask the change journal 100 times, nothing changed | 20 ms | 25 ms |
+| Recover 100 moved folders | 52 ms | 43 ms |
+| Look up 1,000 paths in the database | 43 ms | 56 ms |
+| Find new locations for 1,000 broken links | 510 ms | 310 ms |
+| Repair 200 session logs of 1 MB | 5.83 s | 7.35 s |
+| Restore them | 2.45 s | 3.64 s |
+| Read / written during the first index | 15 / 30 MB | 450 / 300 MB |
+| Peak memory while indexing and searching | 30 MB | 82 MB |
+| Database | 15 MB | 149 MB |
 <!-- /core -->
 
 - *Broken links*: half of them point into folders that were moved, the other half to files that never existed. All links into moved folders were matched with proof.
@@ -51,4 +51,4 @@ CPU time is counted in steps of 15.6 ms, so 0.26% is a single step. Following mo
 ## Computers
 
 - **Desktop PC**: AMD Ryzen 5 5600 (12 threads), 32 GB RAM, NTFS, Windows 11 build 26300, Microsoft Defender active
-<!-- runner -->
+- **GitHub runner** (`windows-latest`, shared virtual machine): AMD EPYC 9V74, 4 logical processors, NTFS. [Workflow run](https://github.com/hibnaa/PathRescue/actions/runs/51998203604). A million files were created there and not on the desktop PC, because the NTFS file table never shrinks again.

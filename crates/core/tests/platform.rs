@@ -65,7 +65,10 @@ fn guarded_handle_blocks_writers_but_allows_replacement() {
 #[test]
 fn shortcut_properties_survive_retargeting() {
     let t = tempfile::tempdir().unwrap();
-    let (a, b) = (t.path().join("a.txt"), t.path().join("çb.txt"));
+    // Windows stores long names in shortcuts, and the temporary folder can be a short one (RUNNER~1).
+    let dir = fs::canonicalize(t.path()).unwrap();
+    let dir = std::path::Path::new(dir.to_str().unwrap().trim_start_matches(r"\\?\"));
+    let (a, b) = (dir.join("a.txt"), dir.join("çb.txt"));
     fs::File::create(&a).unwrap().write_all(b"hello").unwrap();
     fs::copy(&a, &b).unwrap();
     let (l, l2) = (t.path().join("x.lnk"), t.path().join("y.lnk"));

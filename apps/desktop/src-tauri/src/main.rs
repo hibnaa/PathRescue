@@ -58,6 +58,11 @@ fn main() {
             if let Some(d) = web_data {
                 w = w.data_directory(d);
             }
+            // WebView2 ignores this variable for elevated processes, such as those on CI machines.
+            #[cfg(debug_assertions)]
+            if let Ok(args) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS") {
+                w = w.additional_browser_args(&args);
+            }
             w.build()?;
             state::spawn_watcher(tauri.handle().clone());
             Ok(())

@@ -73,7 +73,7 @@ Windows cannot change several files in one indivisible step. For a moment during
 
 ## Performance
 
-Indexing 100,000 files took 0.7 seconds and checking them again 0.1 seconds on a desktop PC with a warm file cache. The application's own process uses about 6 MB of memory, and WebView2 brings the total to about 190 MB. Methods, full results and a run with a million files are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Indexing 100,000 files took 0.7 seconds and checking them again 0.1 seconds on a desktop PC with a warm file cache. A million files took 65 seconds and 1.1 seconds on a small virtual machine, with at most 82 MB of memory. The application's own process uses about 6 MB of memory, and WebView2 brings the total to about 190 MB. Methods and full results are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Command line
 
