@@ -24,6 +24,7 @@ All numbers come from the programs named here and were not edited. Your results 
 | Database | 15 MB | 149 MB |
 <!-- /core -->
 
+- *First index* on the runner: the processor was busy for 19 of the 65 seconds, the rest was waiting for its slow disk.
 - *Broken links*: half of them point into folders that were moved, the other half to files that never existed. All links into moved folders were matched with proof.
 - *Repair*: 1,000 values in each file, including backup, journal, verification and flushing to disk.
 - *Read* and *written* are what the process transferred, not necessarily what reached the disk.

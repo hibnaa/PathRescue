@@ -2,6 +2,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch: # rehearsal: everything except publishing
 permissions:
   contents: read
 jobs:
@@ -19,6 +20,7 @@ jobs:
         with: { node-version: 24 }
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Version must match the tag
+        if: github.ref_type == 'tag'
         run: |
           $v = (Get-Content apps/desktop/package.json | ConvertFrom-Json).version
           if ("v$v" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME does not match version $v" }
@@ -37,8 +39,10 @@ jobs:
       - name: Install, start, use and uninstall
         run: ./scripts/smoke-test.ps1 -Folder release
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: github.ref_type == 'tag'
         with: { subject-path: "release/*" }
       - name: Publish
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create $env:GITHUB_REF_NAME --title "PathRescue $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file release-notes.md (Get-ChildItem release).FullName
