@@ -411,6 +411,28 @@ fn community_manifest_must_be_enabled_and_works_end_to_end() {
 }
 
 #[test]
+fn manifest_wildcards_cannot_reach_secrets() {
+    let mut l = lab();
+    let gone = l.work.join("gone");
+    let text = json!({"dir": gone}).to_string();
+    write(&l.home.join(".tool\\settings.json"), &text);
+    write(&l.home.join(".ssh\\settings.json"), &text);
+    write(&l.home.join(".codex\\auth.json"), &text);
+    let m = |id: &str, path: &str| {
+        format!("schema=1\nid=\"{id}\"\nname=\"x\"\n[[files]]\npath=\"{path}\"\nformat=\"json\"\n[[files.values]]\nselect=\"/dir\"\n")
+    };
+    write(&l.r.manifest_dir().join("wide.toml"), &m("wide", "${USERPROFILE}/*/*.json"));
+    for (i, p) in ["${USERPROFILE}/.ssh/config", "${USERPROFILE}/../x", "C:/x", "${WINDIR}/x"].iter().enumerate() {
+        write(&l.r.manifest_dir().join(format!("bad{i}.toml")), &m(&format!("bad{i}"), p));
+    }
+    assert_eq!(l.r.adapter_status(&l.set).1.len(), 4, "manifests that name forbidden places do not load");
+    l.set.enabled_adapters = vec!["wide".into()];
+    let a = l.analyze();
+    let sources: Vec<_> = a.issues.iter().flat_map(|i| &i.places).map(|p| p.source.clone()).collect();
+    assert_eq!(sources, [l.home.join(".tool\\settings.json")]);
+}
+
+#[test]
 fn network_paths_are_not_probed_or_called_broken() {
     let l = lab();
     write(

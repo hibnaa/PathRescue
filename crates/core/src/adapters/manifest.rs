@@ -73,6 +73,11 @@ const SENSITIVE: &[&str] = &[
     "pathrescue",
 ];
 
+fn is_sensitive(path: &str) -> bool {
+    let low = path.replace('\\', "/").to_lowercase();
+    SENSITIVE.iter().any(|s| low.contains(s))
+}
+
 pub fn parse(source: &str) -> Result<Manifest> {
     let m: Manifest =
         toml_edit::de::from_str(source).map_err(|e| Error::Refused(format!("invalid manifest: {}", e.message())))?;
@@ -90,14 +95,13 @@ pub fn parse(source: &str) -> Result<Manifest> {
         let Some((_, rest)) = split_base(&f.path) else {
             return bad(format!("{} must start with ${{APPDATA}}, ${{LOCALAPPDATA}} or ${{USERPROFILE}}", f.path));
         };
-        let low = rest.to_lowercase();
         if rest
             .split('/')
             .any(|p| p.is_empty() || p == "." || p == ".." || p.contains("**") || p.contains([':', '$', '%']))
         {
             return bad(format!("{} is not a plain path", f.path));
         }
-        if SENSITIVE.iter().any(|s| low.contains(s)) {
+        if is_sensitive(&rest) {
             return bad(format!("{} may contain secrets", f.path));
         }
         if f.values.is_empty() || f.values.iter().any(|v| !v.select.starts_with('/')) {
@@ -163,12 +167,8 @@ impl Manifest {
             next.retain(|p| platform::meta(p).is_ok_and(|m| !m.is_link));
             found = next;
         }
-        found.retain(|p| {
-            p.is_file()
-                && !SENSITIVE
-                    .iter()
-                    .any(|s| paths::fold(&p.file_name().unwrap_or_default().to_string_lossy()) == paths::fold(s))
-        });
+        // Wildcards can expand to a sensitive folder that the pattern itself does not mention.
+        found.retain(|p| p.is_file() && p.strip_prefix(base).is_ok_and(|rest| !is_sensitive(&rest.to_string_lossy())));
         found.sort();
         found
     }
