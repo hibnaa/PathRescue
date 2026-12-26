@@ -10,15 +10,15 @@ All numbers come from the programs named here and were not edited. Your results 
 |  | Desktop PC | GitHub runner |
 | --- | --- | --- |
 | Files and folders | 105,203 | 1,052,021 |
-| First index | 747 ms | 65.17 s |
-| Scan again, nothing changed | 102 ms | 1.05 s |
-| Scan again, reading every folder | 461 ms | 3.86 s |
-| Ask the change journal 100 times, nothing changed | 20 ms | 25 ms |
-| Recover 100 moved folders | 52 ms | 43 ms |
-| Look up 1,000 paths in the database | 43 ms | 56 ms |
-| Find new locations for 1,000 broken links | 510 ms | 310 ms |
-| Repair 200 session logs of 1 MB | 5.83 s | 7.35 s |
-| Restore them | 2.45 s | 3.64 s |
+| First index | 829 ms | 65.17 s |
+| Scan again, nothing changed | 109 ms | 1.05 s |
+| Scan again, reading every folder | 483 ms | 3.86 s |
+| Ask the change journal 100 times, nothing changed | 23 ms | 25 ms |
+| Recover 100 moved folders | 263 ms | 43 ms |
+| Look up 1,000 paths in the database | 94 ms | 56 ms |
+| Find new locations for 1,000 broken links | 599 ms | 310 ms |
+| Repair 200 session logs of 1 MB | 6.71 s | 7.35 s |
+| Restore them | 2.61 s | 3.64 s |
 | Read / written during the first index | 15 / 30 MB | 450 / 300 MB |
 | Peak memory while indexing and searching | 30 MB | 82 MB |
 | Database | 15 MB | 149 MB |
