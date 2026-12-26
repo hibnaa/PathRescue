@@ -1,0 +1,28 @@
+# Windows Terminal: folders and images referenced by profiles.
+# Copy this file to %LOCALAPPDATA%\PathRescue\adapters and enable it under "Adapters".
+
+schema = 1
+id = "windows-terminal"
+name = "Windows Terminal"
+processes = ["WindowsTerminal.exe"]
+
+[[files]]
+path = "${LOCALAPPDATA}/Packages/Microsoft.WindowsTerminal*/LocalState/settings.json"
+format = "json"
+repair = true
+
+  [[files.values]]
+  select = "/profiles/list/*/startingDirectory"
+  kind = "dir"
+
+  [[files.values]]
+  select = "/profiles/defaults/startingDirectory"
+  kind = "dir"
+
+  [[files.values]]
+  select = "/profiles/list/*/backgroundImage"
+  kind = "file"
+
+  [[files.values]]
+  select = "/profiles/list/*/icon"
+  kind = "file"
