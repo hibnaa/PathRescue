@@ -8,7 +8,7 @@ use crate::identity::{self, Hints};
 use crate::platform;
 use crate::store::Store;
 use crate::{git, paths};
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -79,7 +79,9 @@ impl Matches {
     }
 }
 
-const MAX_BY_NAME: usize = 200;
+/// Same-named entries compared in the index, and how many of the best are then checked on disk.
+const MAX_BY_NAME: usize = 20_000;
+const MAX_ON_DISK: usize = 40;
 const MAX_RESULTS: usize = 12;
 const AMBIGUITY_MARGIN: i32 = 15;
 
@@ -132,6 +134,8 @@ impl Store {
         for (p, proven) in self.follow_moves(missing)? {
             pool.insert(paths::key(&p), (p, Some(proven)));
         }
+        // A recorded move settles where the item went; looking for namesakes would only add noise.
+        let settled = pool.values().any(|(p, mv)| *mv == Some(true) && identity::exists_as(p, h.is_dir));
         let mut offer = |p: PathBuf| {
             pool.entry(paths::key(&p)).or_insert((p, None));
         };
@@ -152,18 +156,29 @@ impl Store {
         }
         // The item itself by name, then folders named like its missing ancestors.
         let mut only_name_match = None;
-        for (depth, ancestor) in missing.ancestors().take(5).enumerate() {
+        for (depth, ancestor) in missing.ancestors().take(if settled { 0 } else { 5 }).enumerate() {
             let Some(name) = ancestor.file_name() else { break };
             if depth > 0 && platform::presence(ancestor) != platform::Presence::Missing {
                 break;
             }
-            let found = self.entries_named(&name.to_string_lossy(), if depth == 0 { h.is_dir } else { Some(true) })?;
+            let parent = ancestor.parent().and_then(Path::file_name).unwrap_or_default().to_string_lossy();
+            let found = if depth == 0 {
+                self.entries_named(&name.to_string_lossy(), &parent, &h)?
+            } else {
+                self.entries_named(&name.to_string_lossy(), &parent, &Hints { is_dir: Some(true), ..Hints::default() })?
+            };
             if depth == 0 && found.len() == 1 {
-                only_name_match = found.first().map(|p| paths::key(p));
+                only_name_match = self.entry_path(found[0])?.map(|p| paths::key(&p));
             }
             let rest = paths::strip(missing, ancestor).unwrap_or("");
-            for p in found {
-                offer(paths::join(&p, rest));
+            let mut kept = 0;
+            for id in found {
+                if kept < MAX_ON_DISK && self.may_contain(id, rest)? {
+                    if let Some(p) = self.entry_path(id)? {
+                        offer(paths::join(&p, rest));
+                        kept += 1;
+                    }
+                }
             }
         }
         if let Some(remote) = &h.git_remote {
@@ -196,15 +211,48 @@ impl Store {
         Ok(Matches { candidates: out, ambiguous })
     }
 
-    fn entries_named(&self, name: &str, is_dir: Option<bool>) -> Result<Vec<PathBuf>> {
-        let ids: Vec<i64> = self
+    /// Entries with this name, the most similar first: names like `README.md` exist thousands of times.
+    fn entries_named(&self, name: &str, parent: &str, h: &Hints) -> Result<Vec<i64>> {
+        Ok(self
             .conn
             .prepare_cached(
-                "SELECT id FROM entries WHERE key=?1 AND gone=0 AND kind<>2 AND (?2 IS NULL OR kind=?2) LIMIT ?3",
+                "SELECT e.id FROM (SELECT id,parent,size,mtime FROM entries
+                     WHERE key=?1 AND gone=0 AND kind<>2 AND (?2 IS NULL OR kind=?2) LIMIT ?3) e
+                 LEFT JOIN entries p ON p.id=e.parent
+                 ORDER BY ifnull(e.mtime=?4,0)*3 + ifnull(e.size=?5,0)*2 + ifnull(p.key=?6,0)*2 DESC, e.id LIMIT 400",
             )?
-            .query_map(params![paths::fold(name), is_dir.map(|d| d as i64), MAX_BY_NAME as i64], |r| r.get(0))?
-            .collect::<rusqlite::Result<_>>()?;
-        self.paths_of(ids)
+            .query_map(
+                params![
+                    paths::fold(name),
+                    h.is_dir.map(|d| d as i64),
+                    MAX_BY_NAME as i64,
+                    h.mtime,
+                    h.size.map(|s| s as i64),
+                    paths::fold(parent)
+                ],
+                |r| r.get(0),
+            )?
+            .collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Whether `rest` can exist below a folder, as far as the index knows.
+    fn may_contain(&self, folder: i64, rest: &str) -> Result<bool> {
+        let mut at = folder;
+        for part in rest.split('\\').filter(|p| !p.is_empty()) {
+            let next: Option<i64> = self
+                .conn
+                .prepare_cached("SELECT id FROM entries WHERE parent=? AND key=? AND gone=0 LIMIT 1")?
+                .query_row(params![at, paths::fold(part)], |r| r.get(0))
+                .optional()?;
+            let Some(next) = next else {
+                // Skipped folders such as `node_modules` are known by name only.
+                let listed: i64 =
+                    self.conn.prepare_cached("SELECT listed FROM entries WHERE id=?")?.query_row([at], |r| r.get(0))?;
+                return Ok(listed == 0);
+            };
+            at = next;
+        }
+        Ok(true)
     }
 
     fn entries_with_stat(&self, missing: &Path, size: u64, mtime: i64) -> Result<Vec<PathBuf>> {
