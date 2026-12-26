@@ -23,7 +23,7 @@ apps/desktop/src-tauri    window, background checks, plan storage        crates/
 
 ## Index
 
-An entry stores its parent's id, not its full path. Moving a folder with a million files therefore changes one row. An unchanged folder is recognised by its modification time and not listed again. Files edited in place do not change their folder's time, so their stored size can be out of date; matching always checks the disk before it relies on a value.
+An entry stores its parent's id, not its full path. Moving a folder with a million files therefore changes one row. An unchanged folder is recognised by its modification time and not listed again, except on FAT and exFAT, which do not update that time. Files edited in place do not change their folder's time, so their stored size can be out of date; matching always checks the disk before it relies on a value.
 
 Links and junctions are recorded but not followed, which rules out loops. Memory stays bounded because entries are written in batches.
 

@@ -264,8 +264,10 @@ impl Store {
         let volume = fid.0 as i64;
         let name = root.to_string_lossy().into_owned();
         // Remember the journal position first, so changes made during the scan are replayed later.
-        let journal =
-            platform::volume(root).filter(|v| v.persistent_ids).and_then(|v| platform::journal_position(&v.root).ok());
+        let lasting = platform::volume(root).filter(|v| v.persistent_ids);
+        // FAT and exFAT do not update a folder's time when its contents change.
+        let full = opt.full || lasting.is_none();
+        let journal = lasting.and_then(|v| platform::journal_position(&v.root).ok());
         let mut next_id = self.next_id()?;
         let root_row: Option<(i64, i64)> = self
             .conn
@@ -309,7 +311,7 @@ impl Store {
                         if control.checkpoint().is_err() {
                             break;
                         }
-                        let out = visit(&job, opt.full);
+                        let out = visit(&job, full);
                         if tx.send((job, out)).is_err() {
                             break;
                         }

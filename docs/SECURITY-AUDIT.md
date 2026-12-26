@@ -45,6 +45,7 @@ A review by the developers of version 0.1.0, not by an independent party.
 | XML and YAML had no limit on nesting | A hostile file could use up memory and time | Limited to 256 levels, like JSON |
 | The bundled SQLite had a known vulnerability (RUSTSEC-2026-0459) | Medium severity | Updated |
 | Setting a shortcut's target silently changed its working folder | Wrong working folder | Set and verified explicitly |
+| Repeated scans of FAT and exFAT drives missed new files | Moves to USB drives were not found | Folders on these drives are always read |
 | After a restore, the overview still showed the results of the repaired state | Misleading "no broken links" | Results are discarded |
 
 ## Dependencies

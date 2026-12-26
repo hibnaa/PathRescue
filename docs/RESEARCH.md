@@ -17,6 +17,7 @@ None of them combines several applications, finds the new location by evidence, 
 
 - **Change journal without administrator rights.** `FSCTL_READ_USN_JOURNAL` is denied to normal users. `FSCTL_READ_UNPRIVILEGED_USN_JOURNAL` works, but the records arrive without file names. PathRescue therefore takes the old path from its index and resolves the new one with `OpenFileById` and `GetFinalPathNameByHandle`.
 - **File ids** survive renames and moves on one NTFS volume, but not copies or moves between volumes. FAT and exFAT have no lasting ids.
+- **Folder times** change on NTFS when something is added to a folder, but not on exFAT (measured on Windows Server through the test volumes in CI). PathRescue therefore reads every folder again on such drives.
 - **`IShellLink::SetPath`** also changes the working folder of a shortcut if it was the target's folder. PathRescue sets both explicitly and compares all fields before and after.
 - **`ReplaceFile`** keeps permissions, attributes and creation time of the replaced file.
 

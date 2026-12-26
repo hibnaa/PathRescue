@@ -239,12 +239,15 @@ fn merging_folders_never_overwrites_and_undo_keeps_new_files() {
 fn shortcuts_are_repaired_and_restored() {
     let l = lab();
     let lnk = l.p("k.lnk");
+    // Windows stores long names in shortcuts, and the temporary folder can be a short one (RUNNER~1).
+    let dir = fs::canonicalize(l.t.path()).unwrap();
+    let long = |p: &str| Path::new(dir.to_str().unwrap().trim_start_matches(r"\\?\")).join(p);
     fs::write(l.p("old.exe"), "x").unwrap();
     fs::write(l.p("new/old.exe"), "x").unwrap();
     platform::create_shortcut(&lnk, &l.p("old.exe"), l.t.path(), "-v").unwrap();
     let s = platform::read_shortcut(&lnk).unwrap();
     let before = fs::read(&lnk).unwrap();
-    let new = l.p("new/old.exe").to_string_lossy().replace('/', "\\");
+    let new = long(r"new\old.exe").to_string_lossy().into_owned();
     let op = Op::EditShortcut {
         path: lnk.clone(),
         target: Some(Change { old: s.target, new: new.clone() }),

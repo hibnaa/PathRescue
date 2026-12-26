@@ -84,6 +84,22 @@ fn move_to_a_drive_without_file_ids() {
     }
 }
 
+/// exFAT keeps a folder's time when something is added, so an unchanged time proves nothing there.
+#[test]
+fn new_files_are_noticed_on_every_file_system() {
+    for v in ["PATHRESCUE_TEST_NTFS", "PATHRESCUE_TEST_EXFAT"].into_iter().filter_map(volume) {
+        let t = tempfile::tempdir().unwrap();
+        let s = Rescue::new(Env::at(t.path())).store().unwrap();
+        let d = v.join("noticed");
+        fs::create_dir(&d).unwrap();
+        scan(&s, std::slice::from_ref(&d));
+        fs::write(d.join("later.txt"), "x").unwrap();
+        let r = s.scan(&ScanOptions::new(vec![d.clone()]), &Control::default(), &mut |_| {}).unwrap();
+        assert_eq!(r.added, 1, "{}", d.display());
+        fs::remove_dir_all(&d).unwrap();
+    }
+}
+
 /// Backups live on the system drive while the repaired file is elsewhere, even without ACL support.
 #[test]
 fn repair_on_other_drives() {
