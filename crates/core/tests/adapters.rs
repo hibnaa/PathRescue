@@ -487,3 +487,140 @@ fn partially_moved_folders_only_change_what_moved() {
     let t = fs::read_to_string(l.home.join(".codex\\config.toml")).unwrap();
     assert!(t.contains(&format!("'{}\\a'", new.display())) && t.contains(&format!("'{}\\zzz'", old.display())), "{t}");
 }
+
+/// Repairs `old` to `new`, checks the exact text of each file, and restores the exact bytes.
+fn repairs_exactly(l: &Lab, adapter: &str, old: &Path, new: &Path, files: &[(&Path, String)]) {
+    let before: Vec<_> = files.iter().map(|(p, _)| fs::read(p).unwrap()).collect();
+    l.issue(adapter, old);
+    let r = l.engine().apply(&l.plan(adapter, old, new)).unwrap();
+    for (p, want) in files {
+        assert_eq!(&fs::read_to_string(p).unwrap(), want, "{}", p.display());
+    }
+    assert_eq!(l.engine().rollback(&r.id).unwrap().state, State::RolledBack);
+    for ((p, _), b) in files.iter().zip(before) {
+        assert_eq!(fs::read(p).unwrap(), b);
+    }
+}
+
+#[test]
+fn jetbrains_recent_projects_keep_the_home_variable() {
+    let l = lab();
+    let f = l.home.join("AppData\\Roaming\\Google\\AndroidStudio2026.1.1\\options\\recentProjects.xml");
+    let doc = |a: &str, b: &str| {
+        format!(
+            r#"<application>
+  <component name="RecentProjectsManager">
+    <option name="additionalInfo">
+      <map>
+        <entry key="{a}">
+          <value>
+            <RecentProjectMetaInfo frameTitle="A &amp; B" projectWorkspaceId="2fTC">
+              <option name="binFolder" value="$APPLICATION_HOME_DIR$/bin" />
+              <option name="projectOpenTimestamp" value="1" />
+            </RecentProjectMetaInfo>
+          </value>
+        </entry>
+        <entry key="{b}">
+          <value><RecentProjectMetaInfo /></value>
+        </entry>
+      </map>
+    </option>
+    <option name="lastOpenedProject" value="{a}" />
+  </component>
+</application>"#
+        )
+    };
+    let (old, new) = (l.home.join("AndroidStudioProjects\\App"), l.home.join("Yeni\\App"));
+    fs::create_dir_all(&new).unwrap();
+    fs::create_dir_all(l.work.join("elsewhere")).unwrap();
+    let other = l.work.join("elsewhere").to_string_lossy().replace('\\', "/");
+    write(&f, &doc("$USER_HOME$/AndroidStudioProjects/App", &other));
+    repairs_exactly(&l, "jetbrains", &old, &new, &[(&f, doc("$USER_HOME$/Yeni/App", &other))]);
+    // Outside the profile there is no variable to use.
+    let out = l.work.join("App");
+    fs::create_dir_all(&out).unwrap();
+    let want = doc(&out.to_string_lossy().replace('\\', "/"), &other);
+    repairs_exactly(&l, "jetbrains", &old, &out, &[(&f, want)]);
+}
+
+#[test]
+fn unity_hub_projects_change_key_and_path_together() {
+    let l = lab();
+    let f = l.home.join("AppData\\Roaming\\UnityHub\\projects-v1.json");
+    let doc = |p: &Path| {
+        let p = json!(p);
+        format!(
+            r#"{{"schema_version":"v1","data":{{{p}:{{"title":"Game","lastModified":null,"path":{p},"version":"6000.3.6f1"}}}}}}"#
+        )
+    };
+    let (old, new) = (l.work.join("Game"), l.work.join("yeni\\Game"));
+    fs::create_dir_all(&new).unwrap();
+    write(&f, &doc(&old));
+    repairs_exactly(&l, "unity-hub", &old, &new, &[(&f, doc(&new))]);
+}
+
+#[test]
+fn blender_lists_are_repaired_line_by_line() {
+    let l = lab();
+    let dir = l.home.join("AppData\\Roaming\\Blender Foundation\\Blender\\5.3\\config");
+    let (recent, marks) = (dir.join("recent-files.txt"), dir.join("bookmarks.txt"));
+    let (old, new) = (l.work.join("Modeller"), l.work.join("yeni\\Modeller"));
+    write(&new.join("ev.blend"), "x");
+    let doc = |d: &Path| {
+        (
+            format!("{0}\\ev.blend\r\n{0}\\deleted.blend\r\n", d.display()),
+            format!("[Bookmarks]\r\n!Ev\r\n{}\\\r\n[Recent]\r\n{}\\\r\n", d.display(), l.home.display()),
+        )
+    };
+    write(&recent, &doc(&old).0);
+    write(&marks, &doc(&old).1);
+    l.issue("blender", &old.join("ev.blend"));
+    // A file that does not exist at the new place either keeps its old entry.
+    let want = doc(&new).0.replacen(&format!("{}\\deleted", new.display()), &format!("{}\\deleted", old.display()), 1);
+    repairs_exactly(&l, "blender", &old, &new, &[(&recent, want), (&marks, doc(&new).1)]);
+}
+
+#[test]
+fn obs_scenes_and_profiles_keep_their_escaping() {
+    let l = lab();
+    let base = l.home.join("AppData\\Roaming\\obs-studio\\basic");
+    let (scene, profile) = (base.join("scenes\\A.json"), base.join("profiles\\A\\basic.ini"));
+    // "new" after a backslash is the case that a single backslash would turn into a line break.
+    let (old, new) = (l.work.join("Yayin"), l.work.join("yeni\\new"));
+    write(&new.join("logo.png"), "x");
+    write(&new.join("intro.mp4"), "x");
+    let doc = |d: &Path| {
+        let fwd = d.to_string_lossy().replace('\\', "/");
+        let ini = d.to_string_lossy().replace('\\', "\\\\");
+        (
+            format!(
+                "{{\n    \"name\": \"A\",\n    \"sources\": [\n        {{\"id\": \"image_source\", \"settings\": {{\"file\": \"{fwd}/logo.png\"}}}},\n        {{\"id\": \"ffmpeg_source\", \"settings\": {{\"local_file\": \"{fwd}/intro.mp4\", \"volume\": 1.0}}}},\n        {{\"id\": \"slideshow\", \"settings\": {{\"files\": [{{\"hidden\": false, \"value\": \"{fwd}/logo.png\"}}]}}}}\n    ]\n}}"
+            ),
+            format!("[General]\nName=A\n\n[SimpleOutput]\nFilePath={ini}\nRecQuality=Stream\n\n[AdvOut]\nRecFilePath={ini}\n"),
+        )
+    };
+    write(&scene, &doc(&old).0);
+    write(&profile, &format!("\u{feff}{}", doc(&old).1));
+    let want = [(scene.as_path(), doc(&new).0), (profile.as_path(), format!("\u{feff}{}", doc(&new).1))];
+    repairs_exactly(&l, "obs-studio", &old, &new, &want);
+}
+
+#[test]
+fn playlists_are_plain_files_with_one_path_per_line() {
+    let mut l = lab();
+    let (old, new) = (l.work.join("Müzik"), l.work.join("yeni\\Müzik"));
+    write(&new.join("a.mp3"), "x");
+    let (m3u, xspf) = (l.home.join("list.m3u8"), l.home.join("list.xspf"));
+    let list = |d: &Path| format!("#EXTM3U\n#EXTINF:1,C:\\not\\a\\path\n{}\\a.mp3\nrelative\\b.mp3\n", d.display());
+    let song = |d: &str| {
+        format!("<playlist><trackList><track><location>file:///{d}/a.mp3</location></track></trackList></playlist>")
+    };
+    let uri = |d: &Path| d.to_string_lossy().replace('\\', "/").replace('ü', "%C3%BC");
+    write(&m3u, &list(&old));
+    write(&xspf, &song(&uri(&old)));
+    l.set.config_paths = vec![l.home.clone()];
+    l.set.edit_config_files = true;
+    let (a, b) = (old.join("a.mp3"), new.join("a.mp3"));
+    repairs_exactly(&l, "lines", &a, &b, &[(&m3u, list(&new))]);
+    repairs_exactly(&l, "xml", &a, &b, &[(&xspf, song(&uri(&new)))]);
+}

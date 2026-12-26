@@ -1,3 +1,4 @@
+use crate::background;
 use crate::state::{self, App, LastCheck};
 use crate::views::{self, Preview};
 use pathrescue_core::adapters::Problem;
@@ -38,6 +39,7 @@ pub struct Status {
     has_analysis: bool,
     interrupted: Vec<Record>,
     volumes: Vec<Volume>,
+    can_run_in_background: bool,
 }
 
 #[tauri::command(async)]
@@ -55,6 +57,7 @@ pub fn status(app: State<App>) -> Reply<Status> {
         has_analysis: app.analysis.lock().unwrap().is_some(),
         interrupted: interrupted.collect(),
         volumes: platform::volumes(),
+        can_run_in_background: app.installed,
     })
 }
 
@@ -70,6 +73,16 @@ pub fn save_settings(app: State<App>, settings: Settings) -> Reply<Settings> {
             return Err(Error::Refused("folders cannot be changed while a check is running".into()).into());
         }
         store.retain_roots(&new.roots)?;
+    }
+    if app.installed && new.background != old.background {
+        let exe = std::env::current_exe().ok().filter(|_| new.background);
+        if let Err(e) = crate::win::set_autostart(exe.as_deref()) {
+            old.save(&store)?;
+            return Err(Error::Refused(e).into());
+        }
+        if new.background {
+            background::start(&app.rescue.data_dir);
+        }
     }
     Ok(new)
 }

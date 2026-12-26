@@ -1,0 +1,24 @@
+schema = 1
+id = "jetbrains"
+name = "Android Studio and JetBrains IDEs"
+verified_with = "Android Studio 2026.1.1"
+processes = ["studio64.exe", "idea64.exe", "pycharm64.exe", "webstorm64.exe", "phpstorm64.exe", "clion64.exe", "goland64.exe", "rubymine64.exe", "rustrover64.exe", "datagrip64.exe"]
+home = "$USER_HOME$"
+
+[[files]]
+path = "${APPDATA}/Google/AndroidStudio*/options/recentProjects.xml"
+format = "xml"
+repair = true
+values = [
+  { select = "/application/component/*/map/*/@key", kind = "dir", category = "recent" },
+  { select = "/application/component/*/@value", kind = "dir", category = "recent" },
+]
+
+[[files]]
+path = "${APPDATA}/JetBrains/*/options/recentProjects.xml"
+format = "xml"
+repair = true
+values = [
+  { select = "/application/component/*/map/*/@key", kind = "dir", category = "recent" },
+  { select = "/application/component/*/@value", kind = "dir", category = "recent" },
+]

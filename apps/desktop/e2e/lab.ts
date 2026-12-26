@@ -21,6 +21,7 @@ const freePort = () => new Promise<number>((ok) => {
 export class Lab {
   readonly dir: string; readonly home: string; readonly work: string;
   page!: Page;
+  private extra: ChildProcess[] = [];
   private child?: ChildProcess; private browser?: Browser;
 
   constructor(dir?: string) {
@@ -82,6 +83,29 @@ export class Lab {
     await this.page.waitForSelector("nav", { timeout: 20_000 });
     return this.page;
   }
+  /** Starts the application without waiting for a window. */
+  launch(args: string[], env: Record<string, string> = {}) {
+    const child = spawn(exe, args, { env: { ...process.env, PATHRESCUE_HOME: this.home, PATHRESCUE_TEST_PROCESSES: "", ...env }, stdio: ["ignore", "ignore", "pipe"] });
+    this.extra.push(child);
+    return child;
+  }
+  background() {
+    const child = this.launch(["--background"]);
+    const r = { child, output: "", exit: new Promise<number | null>((ok) => child.once("exit", ok)) };
+    child.stderr!.on("data", (d) => { r.output += d; });
+    return r;
+  }
+  private db<T>(f: (db: DatabaseSync) => T) {
+    const db = new DatabaseSync(path.join(this.home, "AppData/Local/PathRescue Data/pathrescue.db"), { timeout: 5000 });
+    try { return f(db); } finally { db.close(); }
+  }
+  stored(key: string): unknown {
+    const row = this.db((db) => db.prepare("SELECT value FROM settings WHERE key=?").get(key)) as { value: string } | undefined;
+    return row && JSON.parse(row.value);
+  }
+  store(key: string, value: unknown) {
+    this.db((db) => db.prepare("UPDATE settings SET value=? WHERE key=?").run(JSON.stringify(value), key));
+  }
   async settings(patch: Record<string, unknown>) {
     await this.page.evaluate(async (p) => {
       const { invoke } = (window as unknown as { __TAURI_INTERNALS__: { invoke: <T>(c: string, a?: unknown) => Promise<T> } }).__TAURI_INTERNALS__;
@@ -99,6 +123,7 @@ export class Lab {
     return !this.running;
   }
   async stop() {
+    for (const c of this.extra) if (c.exitCode === null) c.kill();
     await this.browser?.close().catch(() => {});
     if (this.running) { this.child!.kill(); await this.exited(); }
   }

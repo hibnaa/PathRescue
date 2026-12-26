@@ -61,6 +61,7 @@ jobs:
         working-directory: apps/desktop
       - run: npm test
         working-directory: apps/desktop
+      - run: python scripts/third-party-licenses.py --check
       - run: npx tauri build --debug --no-bundle
         working-directory: apps/desktop
       - run: npm run e2e

@@ -4,15 +4,14 @@ Plans, not promises. Each new application needs its data format verified against
 
 **Next**
 
-- Adapters for JetBrains IDEs, OBS Studio, Blender, Unity, Unreal Engine and media playlists. Windows Terminal exists as an example adapter.
+- Unreal Engine, once there is an installation with projects to examine
+- A check of the JetBrains adapter with IntelliJ IDEA, PyCharm and others
 - Data of the Codex desktop application, once its catalog format is understood
 - Code signing, if a certificate becomes available
-- winget package
+- Submitting the winget package. `scripts/winget.ps1` writes and validates the manifests.
 
 **Later**
 
-- Following moves in a small background process, as an option
-- Remembering the content of more files, so moves to other drives can be proven
 - Linux and macOS. Platform code is already separate, but file identity and change tracking need their own implementations.
 
 **Not planned**

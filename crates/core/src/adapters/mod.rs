@@ -121,6 +121,7 @@ pub fn all(manifest_dir: &Path) -> (Vec<Box<dyn Adapter>>, Vec<Problem>) {
         Box::new(vscode::VsCode),
         Box::new(shortcuts::Shortcuts),
     ];
+    v.extend(manifest::builtin().map(|m| Box::new(m) as Box<dyn Adapter>));
     for f in generic::FORMATS {
         v.push(Box::new(generic::Generic(*f)));
     }

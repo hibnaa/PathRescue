@@ -12,11 +12,11 @@ apps/desktop/src-tauri    window, background checks, plan storage        crates/
 | --- | --- | --- |
 | Scanner, indexer | `index` | Walks chosen folders in parallel and keeps one row per entry in SQLite |
 | Change tracker | `tracker` | Recognises moves by file id and replays the USN change journal |
-| File identity | `identity`, `git` | Remembers ids, sizes, times, partial content hashes, folder contents and Git remotes |
+| File identity | `identity`, `git` | Remembers ids, sizes, times, partial content hashes, folder contents, samples of files in folders and Git remotes |
 | Matching | `matcher` | Collects candidates, scores evidence, assigns a level |
 | Broken path detection | `analysis` | Runs adapters, checks paths, asks for matches, builds plans |
 | Adapters | `adapters` | Know where an application keeps paths and what has to change |
-| Formats | `formats`, `paths` | Edit JSON, JSONL, YAML, TOML, INI and XML in place; read and write path spellings |
+| Formats | `formats`, `paths` | Edit JSON, JSONL, YAML, TOML, INI, XML and lists of lines in place; read and write path spellings |
 | Repair, backup, rollback | `repair` | The only code that changes files of other applications |
 | Diagnostics | `diagnostics` | Report without personal data |
 | Platform | `platform` | Windows calls behind a small interface; `generic.rs` marks what other systems need |
@@ -33,9 +33,13 @@ NTFS keeps a file's id across renames and moves on the same volume. PathRescue r
 
 On FAT and exFAT, and between drives, there is no lasting id. An equal item that appears while another vanishes is recorded as *inferred* and never counts as proof.
 
+### In the background
+
+`PathRescue.exe --background` is the same program without a window or web view, only an icon in the notification area. It is started by the switch in the settings, by the `Run` key of the current user after signing in, and with the window. It pauses while a window is open, polls the journal, checks references only when something moved, and ends when the switch is turned off. Named mutexes derived from the data folder keep it single and tell it whether a window is open. The uninstaller removes the `Run` entry. Portable copies and test profiles never write it.
+
 ## Matching
 
-Each fact adds or removes points. The level follows from points and two flags: *proven* (file id, recorded move, equal content) and *contradiction*. A contradiction blocks Verified. If the two best candidates have the same level and nearly the same points, the result is ambiguous and nothing is preselected.
+Each fact adds or removes points. The level follows from points and two flags: *proven* (file id, recorded move, equal content of a file) and *contradiction*. Equal files inside a folder give many points but no proof, because the folder may be an old copy. A contradiction blocks Verified. If the two best candidates have the same level and nearly the same points, the result is ambiguous and nothing is preselected.
 
 Once one item of a moved folder is matched, its siblings get the same relocation as a candidate, but it still has to exist.
 

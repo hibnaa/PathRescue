@@ -21,7 +21,7 @@ const en = {
   "interrupted.title": "A repair was interrupted", "interrupted.text": "PathRescue or Windows stopped in the middle of a repair of {app}. Restore the original files before repairing anything else.",
   "interrupted.action": "Restore original files",
 
-  "app.shortcuts": "Windows shortcuts", "app.json": "JSON files", "app.yaml": "YAML files", "app.toml": "TOML files", "app.ini": "INI files", "app.xml": "XML files",
+  "app.shortcuts": "Windows shortcuts", "app.json": "JSON files", "app.yaml": "YAML files", "app.toml": "TOML files", "app.ini": "INI files", "app.xml": "XML files", "app.lines": "Playlists", "app.jetbrains": "Android Studio and JetBrains IDEs",
 
   "check.title": "Scan", "check.intro": "A scan updates the index, reads the selected applications and looks for missing paths. It changes nothing.",
   "check.apps": "Applications to read", "check.folders": "Folders to search for moved files", "check.no_folders": "No folders yet. Without them, only recorded moves can be found.",
@@ -51,7 +51,7 @@ const en = {
 
   "fact.move_recorded": "PathRescue recorded this move", "fact.move_inferred": "An equal item appeared elsewhere when this one vanished", "fact.same_file_id": "Same Windows file id",
   "fact.same_content": "Same content", "fact.same_name": "Same name", "fact.same_parents": "Same parent folder names ({d})", "fact.same_size": "Same size", "fact.same_modified": "Same modification time",
-  "fact.same_created": "Same creation time", "fact.same_children": "Contains the same items ({d})", "fact.same_remote": "Same Git remote ({d})", "fact.has_commit": "Contains the recorded Git commit",
+  "fact.same_created": "Same creation time", "fact.same_children": "Contains the same items ({d})", "fact.same_files": "Files inside have the same content ({d})", "fact.same_remote": "Same Git remote ({d})", "fact.has_commit": "Contains the recorded Git commit",
   "fact.moved_together": "Its neighbours moved to the same place", "fact.only_match": "Only item with this name", "fact.different_size": "Different size", "fact.different_content": "Different content",
   "fact.different_children": "Different items inside ({d})", "fact.different_remote": "Different Git remote ({d})",
 
@@ -84,7 +84,7 @@ const en = {
   "settings.folders": "Folders", "settings.roots": "Search and follow", "settings.roots_text": "Moved files are only found inside these folders.", "settings.excludes": "Folder names to skip", "settings.excludes_text": "One name per line.",
   "settings.shortcuts": "Additional shortcut folders", "settings.shortcuts_text": "Desktop, Start menu and taskbar are always included.", "settings.configs": "Settings files to inspect", "settings.configs_text": "JSON, YAML, TOML, INI and XML files in these places are searched for missing paths.",
   "settings.edit": "Allow repairs in these files", "settings.edit_text": "Only values that are a complete path are changed, and only after you approve each one.", "settings.watching": "Following moves", "settings.watch": "Follow moves while PathRescue is open",
-  "settings.watch_text": "Reads the Windows change journal. No administrator rights are needed. Moves made while PathRescue was closed are picked up afterwards.", "settings.interval": "Check every (seconds)", "settings.network": "Check network paths", "settings.network_text": "Unreachable servers can make a scan slow.",
+  "settings.watch_text": "Reads the Windows change journal. No administrator rights are needed. Moves made while PathRescue was closed are picked up afterwards.", "settings.background": "Keep following in the background", "settings.background_text": "A small process stays in the notification area after the window is closed and starts when you sign in. It tells you about newly broken links and never repairs anything by itself.", "settings.interval": "Check every (seconds)", "settings.network": "Check network paths", "settings.network_text": "Unreachable servers can make a scan slow.",
   "settings.saved": "Settings saved",
 
   "diagnostics.title": "Diagnostics", "diagnostics.text": "This report contains counts, versions and error codes. File names, paths and session contents are left out, so you can attach it to a bug report. Read it before you share it.", "diagnostics.copy": "Copy report", "diagnostics.copied": "Report copied", "diagnostics.drives": "Drives",
@@ -117,7 +117,7 @@ const tr: Record<Key, string> = {
   "interrupted.title": "Bir onarım yarıda kaldı", "interrupted.text": "{app} onarılırken PathRescue veya Windows durdu. Başka bir onarımdan önce özgün dosyaları geri yükle.",
   "interrupted.action": "Özgün dosyaları geri yükle",
 
-  "app.shortcuts": "Windows kısayolları", "app.json": "JSON dosyaları", "app.yaml": "YAML dosyaları", "app.toml": "TOML dosyaları", "app.ini": "INI dosyaları", "app.xml": "XML dosyaları",
+  "app.shortcuts": "Windows kısayolları", "app.json": "JSON dosyaları", "app.yaml": "YAML dosyaları", "app.toml": "TOML dosyaları", "app.ini": "INI dosyaları", "app.xml": "XML dosyaları", "app.lines": "Çalma listeleri", "app.jetbrains": "Android Studio ve JetBrains IDE'leri",
 
   "check.title": "Tarama", "check.intro": "Tarama dizini günceller, seçili uygulamaları okur ve eksik yolları arar. Hiçbir şeyi değiştirmez.",
   "check.apps": "Okunacak uygulamalar", "check.folders": "Taşınan dosyaların aranacağı klasörler", "check.no_folders": "Henüz klasör yok. Klasör eklemezsen yalnızca kayıtlı taşımalar bulunabilir.",
@@ -147,7 +147,7 @@ const tr: Record<Key, string> = {
 
   "fact.move_recorded": "PathRescue bu taşımayı kaydetti", "fact.move_inferred": "Bu öğe kaybolurken başka yerde eşdeğeri belirdi", "fact.same_file_id": "Aynı Windows dosya kimliği",
   "fact.same_content": "Aynı içerik", "fact.same_name": "Aynı ad", "fact.same_parents": "Aynı üst klasör adları ({d})", "fact.same_size": "Aynı boyut", "fact.same_modified": "Aynı değiştirilme zamanı",
-  "fact.same_created": "Aynı oluşturulma zamanı", "fact.same_children": "Aynı öğeleri içeriyor ({d})", "fact.same_remote": "Aynı Git uzak deposu ({d})", "fact.has_commit": "Kayıtlı Git commit'ini içeriyor",
+  "fact.same_created": "Aynı oluşturulma zamanı", "fact.same_children": "Aynı öğeleri içeriyor ({d})", "fact.same_files": "İçindeki dosyaların içeriği aynı ({d})", "fact.same_remote": "Aynı Git uzak deposu ({d})", "fact.has_commit": "Kayıtlı Git commit'ini içeriyor",
   "fact.moved_together": "Komşuları da aynı yere taşınmış", "fact.only_match": "Bu ada sahip tek öğe", "fact.different_size": "Boyutu farklı", "fact.different_content": "İçeriği farklı",
   "fact.different_children": "İçindeki öğeler farklı ({d})", "fact.different_remote": "Git uzak deposu farklı ({d})",
 
@@ -180,7 +180,7 @@ const tr: Record<Key, string> = {
   "settings.folders": "Klasörler", "settings.roots": "Aranacak ve izlenecek", "settings.roots_text": "Taşınan dosyalar yalnızca bu klasörlerde bulunur.", "settings.excludes": "Atlanacak klasör adları", "settings.excludes_text": "Her satıra bir ad.",
   "settings.shortcuts": "Ek kısayol klasörleri", "settings.shortcuts_text": "Masaüstü, Başlat menüsü ve görev çubuğu her zaman dahildir.", "settings.configs": "İncelenecek ayar dosyaları", "settings.configs_text": "Bu yerlerdeki JSON, YAML, TOML, INI ve XML dosyalarında eksik yollar aranır.",
   "settings.edit": "Bu dosyalarda onarıma izin ver", "settings.edit_text": "Yalnızca tamamı bir yol olan değerler, sen tek tek onayladıktan sonra değiştirilir.", "settings.watching": "Taşıma takibi", "settings.watch": "PathRescue açıkken taşımaları izle",
-  "settings.watch_text": "Windows değişiklik günlüğünü okur. Yönetici yetkisi gerekmez. PathRescue kapalıyken yapılan taşımalar sonradan algılanır.", "settings.interval": "Denetleme aralığı (saniye)", "settings.network": "Ağ yollarını denetle", "settings.network_text": "Erişilemeyen sunucular taramayı yavaşlatabilir.",
+  "settings.watch_text": "Windows değişiklik günlüğünü okur. Yönetici yetkisi gerekmez. PathRescue kapalıyken yapılan taşımalar sonradan algılanır.", "settings.background": "Arka planda izlemeyi sürdür", "settings.background_text": "Pencere kapanınca bildirim alanında küçük bir süreç kalır ve oturum açılınca başlar. Yeni bozulan bağlantıları haber verir, kendiliğinden hiçbir şeyi onarmaz.", "settings.interval": "Denetleme aralığı (saniye)", "settings.network": "Ağ yollarını denetle", "settings.network_text": "Erişilemeyen sunucular taramayı yavaşlatabilir.",
   "settings.saved": "Ayarlar kaydedildi",
 
   "diagnostics.title": "Tanılama", "diagnostics.text": "Bu rapor sayıları, sürümleri ve hata kodlarını içerir. Dosya adları, yollar ve oturum içerikleri yer almaz; hata bildirimine ekleyebilirsin. Paylaşmadan önce oku.", "diagnostics.copy": "Raporu kopyala", "diagnostics.copied": "Rapor kopyalandı", "diagnostics.drives": "Sürücüler",

@@ -6,7 +6,7 @@
 
 use super::*;
 
-pub const FORMATS: &[Format] = &[Format::Json, Format::Yaml, Format::Toml, Format::Ini, Format::Xml];
+pub const FORMATS: &[Format] = &[Format::Json, Format::Yaml, Format::Toml, Format::Ini, Format::Xml, Format::Lines];
 const MAX_FILES: usize = 20_000;
 const MAX_SIZE: u64 = 8 << 20;
 

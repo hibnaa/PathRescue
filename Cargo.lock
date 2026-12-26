@@ -2285,7 +2285,7 @@ dependencies = [
 
 [[package]]
 name = "pathrescue-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "pathrescue-core",
@@ -2295,7 +2295,7 @@ dependencies = [
 
 [[package]]
 name = "pathrescue-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "md-5",
@@ -2313,7 +2313,7 @@ dependencies = [
 
 [[package]]
 name = "pathrescue-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "pathrescue-core",
  "serde",
@@ -2321,6 +2321,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "windows 0.101.0",
 ]
 
 [[package]]

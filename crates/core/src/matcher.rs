@@ -39,6 +39,8 @@ pub enum Fact {
     SameModified,
     SameCreated,
     SameChildren,
+    /// Files inside a folder have the content they had at the old place.
+    SameFiles,
     SameRemote,
     HasCommit,
     MovedTogether,
@@ -289,6 +291,11 @@ impl Store {
     }
 }
 
+fn same_file(path: &Path, hash: &str) -> bool {
+    platform::meta(path).is_ok_and(|m| !m.is_dir && !m.is_link && !m.is_remote)
+        && identity::partial_hash(path).is_ok_and(|h| h == hash)
+}
+
 fn score(missing: &Path, h: &Hints, path: PathBuf, mv: Option<bool>, moved: &[Relocation], only: bool) -> Candidate {
     let mut s = Scorer { evidence: vec![], proven: false, contradiction: false };
     match mv {
@@ -371,6 +378,11 @@ fn score(missing: &Path, h: &Hints, path: PathBuf, mv: Option<bool>, moved: &[Re
                 let weight = 40.0 * (hit as f64 / n as f64) * (n as f64 / 3.0).min(1.0);
                 s.note(Fact::SameChildren, weight.round() as i32, detail);
             }
+        }
+        // Not a proof: the folder may be an old copy next to a deleted original.
+        let equal = h.samples.iter().filter(|(n, x)| same_file(&path.join(n), x)).count();
+        if equal >= 3 && equal * 2 >= h.samples.len() {
+            s.note(Fact::SameFiles, 35, Some(format!("{equal}/{}", h.samples.len())));
         }
         if let Some(want) = &h.git_remote {
             match git::read(&path).and_then(|r| r.remote) {

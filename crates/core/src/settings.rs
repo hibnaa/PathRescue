@@ -25,6 +25,8 @@ pub struct Settings {
     /// Follow moves while PathRescue is open. Off until the user turns it on.
     pub watch: bool,
     pub watch_interval_secs: u64,
+    /// Follow moves in a small process of its own after the window is closed and after signing in.
+    pub background: bool,
     /// Checking UNC paths can block for a long time when a server is unreachable.
     pub check_network: bool,
 }
@@ -43,6 +45,7 @@ impl Default for Settings {
             edit_config_files: false,
             watch: false,
             watch_interval_secs: 15,
+            background: false,
             check_network: false,
         }
     }
@@ -61,6 +64,7 @@ impl Settings {
         }
         let mut v = self.clone();
         v.roots = distinct_roots(&self.roots);
+        v.background &= v.watch;
         v.watch_interval_secs = self.watch_interval_secs.clamp(5, 3600);
         s.set("settings", &v)
     }

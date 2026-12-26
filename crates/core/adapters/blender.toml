@@ -1,0 +1,17 @@
+schema = 1
+id = "blender"
+name = "Blender"
+verified_with = "4.2 to 5.3"
+processes = ["blender.exe"]
+
+[[files]]
+path = "${APPDATA}/Blender Foundation/Blender/*/config/recent-files.txt"
+format = "lines"
+repair = true
+values = [{ select = "/*", kind = "file", category = "recent" }]
+
+[[files]]
+path = "${APPDATA}/Blender Foundation/Blender/*/config/bookmarks.txt"
+format = "lines"
+repair = true
+values = [{ select = "/*", kind = "dir", category = "recent" }]

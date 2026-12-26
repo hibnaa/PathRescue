@@ -12,6 +12,9 @@ pub struct Shape {
     forward: bool,
     lower_drive: bool,
     trailing: bool,
+    /// `C:\\\\a\\\\b`: an escaped form that some programs keep in INI files. Written with single
+    /// backslashes, `C:\\new` would be read back with a line break in it.
+    doubled: bool,
 }
 
 /// An absolute path recognised in application data.
@@ -38,6 +41,7 @@ pub fn parse(value: &str) -> Option<Parsed> {
         forward: false,
         lower_drive: false,
         trailing: false,
+        doubled: false,
     };
     let mut s = value.to_string();
     if let Some(rest) = value.strip_prefix("file://") {
@@ -71,7 +75,8 @@ pub fn parse(value: &str) -> Option<Parsed> {
     }
     shape.lower_drive = !unc && b[0].is_ascii_lowercase();
     shape.forward = !shape.uri && s.contains('/') && !s.contains('\\');
-    shape.trailing = s.len() > 3 && s.ends_with(['\\', '/']);
+    shape.doubled = !unc && s.contains('\\') && !s.contains('/') && !s.replace(r"\\", "").contains('\\');
+    shape.trailing = s.len() > 3 + shape.doubled as usize && s.ends_with(['\\', '/']);
     Some(Parsed { path: normalize(&s), shape })
 }
 
@@ -125,6 +130,9 @@ pub fn format(path: &Path, shape: &Shape) -> String {
     }
     if shape.forward {
         s = s.replace('\\', "/");
+    }
+    if shape.doubled {
+        s = s.replace('\\', r"\\");
     }
     s
 }
@@ -256,6 +264,8 @@ mod tests {
         assert_eq!(r(r"\\?\C:\Eski Proje"), r"\\?\D:\Yeni\Çalışma");
         assert_eq!(r("file:///c%3A/Eski%20Proje"), "file:///d%3A/Yeni/%C3%87al%C4%B1%C5%9Fma");
         assert_eq!(r("file:///C:/Eski%20Proje/x"), "file:///D:/Yeni/%C3%87al%C4%B1%C5%9Fma/x");
+        assert_eq!(r(r"C:\\Eski Proje\\a"), r"D:\\Yeni\\Çalışma\\a");
+        assert_eq!(r(r"C:\\Eski Proje\\"), r"D:\\Yeni\\Çalışma\\");
         assert_eq!(rebase(r"C:\Eski Proje2", o, n), None);
         let u = Path::new(r"\\nas\share\p");
         assert_eq!(rebase("file://nas/share/p/q", u, n).unwrap(), "file:///D:/Yeni/%C3%87al%C4%B1%C5%9Fma/q");
@@ -271,10 +281,11 @@ mod tests {
     proptest! {
         #[test]
         fn spelling_round_trips(parts in prop::collection::vec("[\\p{L}0-9 _.%#&+-]{0,11}[\\p{L}0-9]", 1..6),
-                                uri: bool, verbatim: bool, forward: bool, lower: bool, enc: bool) {
+                                uri: bool, verbatim: bool, forward: bool, lower: bool, enc: bool, doubled: bool) {
             let path = PathBuf::from(format!("C:\\{}", parts.join("\\")));
             let shape = Shape { uri, uri_encoded_colon: uri && enc, verbatim: verbatim && !uri,
-                forward: forward && !uri && !verbatim, lower_drive: lower, trailing: false };
+                forward: forward && !uri && !verbatim, lower_drive: lower, trailing: false,
+                doubled: doubled && !uri && !verbatim && !forward };
             let text = format(&path, &shape);
             let back = parse(&text).unwrap();
             prop_assert_eq!(&back.path, &path);

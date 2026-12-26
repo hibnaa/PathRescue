@@ -38,6 +38,9 @@ export function SettingsPage({ status, save }: Shared) {
       <section>
         <h2>{t("settings.watching")}</h2>
         <Toggle label={t("settings.watch")} hint={t("settings.watch_text")} checked={s.watch} onChange={(watch) => save({ watch })} />
+        {status.can_run_in_background && (
+          <Toggle label={t("settings.background")} hint={t("settings.background_text")} checked={s.background} disabled={!s.watch} onChange={(background) => save({ background })} />
+        )}
         <label className="field"><span>{t("settings.interval")}</span>
           <input type="number" min={5} max={3600} value={interval} disabled={!s.watch} onChange={(e) => setInterval_(e.target.value)}
             onBlur={() => { const n = Math.min(3600, Math.max(5, Number(interval) || 15)); setInterval_(String(n)); void save({ watch_interval_secs: n }); }} /></label>

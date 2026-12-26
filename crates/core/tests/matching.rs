@@ -105,6 +105,38 @@ fn equal_times_do_not_support_a_file_of_another_size() {
     assert_eq!(m.candidates[0].level, Level::Weak, "{m:?}");
 }
 
+/// A folder copied to another drive has a new identity, but its files still have the same content.
+#[test]
+fn copied_folder_is_recognised_by_the_content_of_its_files() {
+    let l = lab();
+    for n in 0..5u8 {
+        l.put(&format!("a/Site/f{n}.txt"), &[n + 1; 900]);
+        l.put(&format!("right/Site/f{n}.txt"), &[n + 1; 900]);
+        l.put(&format!("wrong/Site/f{n}.txt"), &[n + 101; 900]);
+    }
+    let old = l.root.join(r"a\Site");
+    l.s.remember(&old).unwrap();
+    fs::remove_dir_all(&old).unwrap();
+    l.scan();
+    let m = l.find(&old, Hints::default());
+    assert_eq!((m.candidates[0].path.clone(), m.candidates[0].level), (l.root.join(r"right\Site"), Level::Strong));
+    assert!(has(&m, 0, Fact::SameFiles) && !has(&m, 1, Fact::SameFiles), "{m:?}");
+    // It could be an old copy, so it is suggested but never selected without the user.
+    assert!(!m.ambiguous && m.candidates[0].level < Level::Verified);
+}
+
+#[test]
+fn databases_of_the_first_version_are_upgraded() {
+    let t = tempfile::tempdir().unwrap();
+    drop(Store::open(t.path()).unwrap());
+    let c = rusqlite::Connection::open(t.path().join("pathrescue.db")).unwrap();
+    c.execute_batch("DROP TABLE samples; INSERT INTO settings VALUES('x','7'); PRAGMA user_version=1;").unwrap();
+    drop(c);
+    let s = Store::open(t.path()).unwrap();
+    assert_eq!(s.get::<i64>("x").unwrap(), Some(7));
+    s.remember(t.path()).unwrap();
+}
+
 #[test]
 fn repositories_match_by_remote_even_when_renamed() {
     let l = lab();

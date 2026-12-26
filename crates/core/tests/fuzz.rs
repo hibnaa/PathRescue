@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const DOCS: [(Format, &str); 6] = [
+const DOCS: [(Format, &str); 7] = [
     (
         Format::Json,
         "\u{feff}{ // c\r\n \"a\": [\"C:\\\\x\\\\y\", 1, null], \"ş\\u0131\": {\"p\": \"file:///c%3A/x%20y\"}, }",
@@ -19,6 +19,7 @@ const DOCS: [(Format, &str); 6] = [
     (Format::Yaml, "a: &x \"C:\\\\x\"\nb:\n  - C:\\y z\n  - 'C:\\q'\nc: *x\nd: |\n  block\n---\ne: 1\n"),
     (Format::Ini, "; c\r\n[s]\r\nPath = C:\\x y\r\nq=\"C:\\z\"\r\nempty=\r\n"),
     (Format::Xml, "<?xml version=\"1.0\"?><r a='C:\\x' b=\"&amp;\"><p>C:\\y&#x20;z</p><!-- c --><![CDATA[C:\\d]]></r>"),
+    (Format::Lines, "#EXTM3U\r\nC:\\x\\a b.mp3\n\nrelative.mp3\r\nC:\\y"),
 ];
 
 proptest! {
@@ -26,7 +27,7 @@ proptest! {
     /// same place and every other value unchanged.
     #[test]
     fn mutated_documents_are_rejected_or_edited_exactly(
-        doc in 0usize..6,
+        doc in 0..DOCS.len(),
         cuts in prop::collection::vec((any::<prop::sample::Index>(), any::<prop::sample::Index>(), "[\\PC\\n\\r\\t]{0,3}"), 0..4),
         new in "C:\\\\[\\PC]{1,12}",
     ) {

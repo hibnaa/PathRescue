@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -195,4 +196,31 @@ test("every section passes accessibility checks in both themes and a narrow wind
     expect.soft(over, `section ${i} scrolls sideways`).toBeLessThanOrEqual(0);
   }
   expect(errors).toEqual([]);
+});
+
+test("follows moves in the background without a window and stops when switched off", async ({ lab }) => {
+  const old = lab.project("App");
+  lab.claude(old, "s1");
+  const page = await lab.start();
+  await lab.settings({ roots: [lab.work], language: "en", watch: true, background: true, watch_interval_secs: 5 });
+  await scan(page);
+  await lab.stop();
+  const bg = lab.background();
+  await expect.poll(() => lab.stored("last_check")).toMatchObject({ broken: 0 });
+  lab.move(old, path.join(lab.work, "Moved", "App"));
+  await expect.poll(() => lab.stored("last_check"), { timeout: 25_000 }).toMatchObject({ broken: 1 });
+  await expect.poll(() => bg.output).toContain("notification shown: true, 1 broken link");
+  expect(bg.child.exitCode).toBeNull();
+  // A second one has nothing to do.
+  expect(await lab.background().exit).toBe(0);
+  lab.store("settings", { ...(lab.stored("settings") as object), background: false });
+  expect(await bg.exit).toBe(0);
+});
+
+test("says why it cannot start instead of closing silently", async ({ lab }) => {
+  // A missing web view, without the window that Edge itself opens for an unusable data folder.
+  const child = lab.launch([], { WEBVIEW2_BROWSER_EXECUTABLE_FOLDER: path.join(lab.dir, "missing") });
+  const title = () => execFileSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${child.pid}).MainWindowTitle`], { encoding: "utf8" });
+  await expect.poll(title, { timeout: 25_000 }).toMatch(/could not start|a.*lamad/);
+  child.kill();
 });

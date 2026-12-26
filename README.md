@@ -25,6 +25,8 @@ The files are **not code signed**, because the project has no certificate, so Sm
 4. Check every change in the **Repair preview**, then repair.
 5. If you change your mind, restore the original files under **Repairs & backups**.
 
+PathRescue follows moves while it is open. Under **Settings** you can let a small process continue in the background. It shows an icon in the notification area, reports newly broken links and never repairs anything by itself. It is off by default and not available in the portable version.
+
 PathRescue is most reliable when it has indexed a folder *before* something in it moves. It can also help afterwards, with weaker evidence.
 
 ## What it can repair
@@ -35,7 +37,11 @@ PathRescue is most reliable when it has indexed a folder *before* something in i
 | Codex CLI | Session logs, session database, trusted projects | 0.180.0 |
 | Visual Studio Code | Recently opened, workspace state, profile associations, `.code-workspace` files | 1.151.1 |
 | Windows shortcuts | Target, working folder, icon on the desktop, Start menu and taskbar | Windows 11 |
-| JSON, YAML, TOML, INI, XML | Any value that is a complete path. Reports only, until you allow repairs | n/a |
+| Android Studio, JetBrains IDEs | Recent and last opened projects | Android Studio 2026.1.1; no JetBrains IDE itself |
+| Unity Hub | Project list, default project folder | 4.0.4 |
+| Blender | Recent files, bookmarked and recent folders | 4.2 to 5.3 |
+| OBS Studio | Images, media, playlists, filters and scripts in scenes, recording folders | 32.1.2 |
+| JSON, YAML, TOML, INI, XML, M3U | Any value that is a complete path. Reports only, until you allow repairs | n/a |
 
 More applications can be added with [adapter files](docs/ADAPTERS.md), which are data and cannot run code.
 
@@ -63,7 +69,7 @@ Windows cannot change several files in one indivisible step. For a moment during
 
 ## Known limitations
 
-- A move to another drive is a copy and a delete. The copy gets a new identity, so PathRescue infers such moves unless it remembered the file's content.
+- A move to another drive is a copy and a delete. The copy gets a new identity, so PathRescue infers such moves unless it remembered the content. For a folder it remembers a few files, which makes a match strong but not proven.
 - Files outside the indexed folders cannot be found.
 - Text inside conversations is never rewritten. Old paths mentioned in a session stay as they were.
 - Data of the Codex desktop application is not touched; only the CLI is supported.
@@ -99,6 +105,6 @@ npx tauri build
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The licenses of the components inside the program are in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt), which is also part of every download.
 
-PathRescue is an independent project. It is not affiliated with Anthropic, OpenAI or Microsoft.
+PathRescue is an independent project. It is not affiliated with Anthropic, OpenAI, Microsoft or the makers of the other applications.

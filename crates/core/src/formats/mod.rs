@@ -7,6 +7,7 @@
 
 mod ini;
 mod json;
+mod lines;
 pub mod text;
 mod toml;
 mod xml;
@@ -28,6 +29,8 @@ pub enum Format {
     Yaml,
     Ini,
     Xml,
+    /// One value per line.
+    Lines,
 }
 
 impl Format {
@@ -37,8 +40,9 @@ impl Format {
             "jsonl" | "ndjson" => Format::Jsonl,
             "toml" => Format::Toml,
             "yaml" | "yml" => Format::Yaml,
-            "ini" | "cfg" | "conf" => Format::Ini,
-            "xml" | "config" | "props" => Format::Xml,
+            "ini" | "cfg" | "conf" | "pls" => Format::Ini,
+            "xml" | "config" | "props" | "xspf" | "wpl" | "zpl" => Format::Xml,
+            "m3u" | "m3u8" => Format::Lines,
             _ => return None,
         })
     }
@@ -51,6 +55,7 @@ impl Format {
             Format::Yaml => "YAML",
             Format::Ini => "INI",
             Format::Xml => "XML",
+            Format::Lines => "Playlist",
         }
     }
 }
@@ -69,6 +74,7 @@ pub(crate) enum Style {
     IniQuoted,
     XmlText,
     XmlAttr(char),
+    Line,
     /// Found but not safely editable (multi-line strings, block scalars, CDATA).
     ReadOnly,
 }
@@ -119,6 +125,7 @@ pub fn scan(format: Format, text: &str) -> Result<Vec<Node>> {
         Format::Yaml => yaml::scan(text),
         Format::Ini => ini::scan(text),
         Format::Xml => xml::scan(text),
+        Format::Lines => Ok(lines::scan(text)),
     }
 }
 
@@ -149,6 +156,7 @@ fn render(style: Style, value: &str) -> Result<String> {
         }
         Style::IniQuoted if !value.contains('"') => format!("\"{value}\""),
         Style::IniQuoted => return refuse("INI values cannot contain quotes"),
+        Style::Line => value.to_string(),
         Style::XmlText => xml::escape(value, None),
         Style::XmlAttr(q) => xml::escape(value, Some(q)),
         Style::ReadOnly => return refuse("this value is written in a form PathRescue does not edit"),

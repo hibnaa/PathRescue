@@ -1,0 +1,20 @@
+schema = 1
+id = "unity-hub"
+name = "Unity Hub"
+verified_with = "4.0.4"
+processes = ["Unity Hub.exe"]
+
+[[files]]
+path = "${APPDATA}/UnityHub/projects-v1.json"
+format = "json"
+repair = true
+values = [
+  { select = "/data/*#key", kind = "dir", category = "project" },
+  { select = "/data/*/path", kind = "dir", category = "project" },
+]
+
+[[files]]
+path = "${APPDATA}/UnityHub/projectDir.json"
+format = "json"
+repair = true
+values = [{ select = "/directoryPath", kind = "dir" }]

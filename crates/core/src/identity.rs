@@ -24,7 +24,12 @@ pub struct Hints {
     /// Relative paths that existed below a folder.
     #[serde(default)]
     pub children: Vec<String>,
+    /// Name and [`partial_hash`] of some files directly inside a folder.
+    #[serde(default)]
+    pub samples: Vec<(String, String)>,
 }
+
+const MAX_SAMPLES: usize = 8;
 
 impl Hints {
     /// Fills gaps from another source; existing facts win.
@@ -42,6 +47,9 @@ impl Hints {
         fill(&mut self.hash, o.hash);
         fill(&mut self.git_remote, o.git_remote);
         fill(&mut self.git_commit, o.git_commit);
+        if self.samples.is_empty() {
+            self.samples = o.samples;
+        }
         for c in o.children {
             if self.children.len() >= 64 {
                 break;
@@ -89,7 +97,17 @@ pub fn describe(path: &Path) -> Result<Hints> {
             h.git_commit = r.head;
         }
         let mut names = vec![];
-        platform::list_dir(path, &mut |e| names.push(e.name))?;
+        let mut files = vec![];
+        platform::list_dir(path, &mut |e| {
+            // Tiny files are often equal by chance.
+            if !e.meta.is_dir && !e.meta.is_link && !e.meta.is_remote && e.meta.size >= 256 {
+                files.push(e.name.clone());
+            }
+            names.push(e.name);
+        })?;
+        files.sort();
+        files.truncate(MAX_SAMPLES);
+        h.samples = files.into_iter().filter_map(|n| partial_hash(&path.join(&n)).ok().map(|x| (n, x))).collect();
         names.sort();
         names.truncate(64);
         h.children = names;
@@ -138,6 +156,10 @@ impl Store {
                 now()
             ],
         )?;
+        self.conn.prepare_cached("DELETE FROM samples WHERE key=?")?.execute([&key])?;
+        for (name, hash) in &h.samples {
+            self.conn.prepare_cached("INSERT INTO samples VALUES(?,?,?)")?.execute([&key, name, hash])?;
+        }
         Ok(())
     }
 
@@ -163,10 +185,16 @@ impl Store {
                     git_remote: r.get(7)?,
                     git_commit: r.get(8)?,
                     children: serde_json::from_str(&r.get::<_, String>(9)?).unwrap_or_default(),
+                    samples: vec![],
                 })
             })
             .optional()?
             .unwrap_or_default();
+        h.samples = self
+            .conn
+            .prepare_cached("SELECT name,hash FROM samples WHERE key=? ORDER BY name")?
+            .query_map([paths::key(path)], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
         if let Some(id) = self.entry_at(path)? {
             let from_index = self
                 .conn

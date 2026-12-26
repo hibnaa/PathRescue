@@ -20,7 +20,7 @@ export interface Analysis {
 export interface Settings {
   theme: "system" | "light" | "dark"; language: "system" | "en" | "tr"; roots: string[]; excludes: string[];
   disabled_adapters: string[]; enabled_adapters: string[]; shortcut_dirs: string[]; config_paths: string[];
-  edit_config_files: boolean; watch: boolean; watch_interval_secs: number; check_network: boolean;
+  edit_config_files: boolean; watch: boolean; watch_interval_secs: number; background: boolean; check_network: boolean;
 }
 export interface Fix { old: string; new: string }
 export type RepairState = "prepared" | "committed" | "incomplete" | "rolled_back" | "conflicted" | "damaged";
@@ -33,6 +33,7 @@ export interface Status {
   index: { roots: { path: string; scanned_at: number | null }[]; entries: number; moves: number; db_bytes: number };
   last_check: { finished_at: number; broken: number; references: number } | null;
   interrupted: Record_[]; volumes: { root: string; file_system: string; persistent_ids: boolean }[];
+  can_run_in_background: boolean;
 }
 export interface AdapterStatus {
   id: string; name: string; capability: "repair" | "scan_only"; verified_with: string; processes: string[];

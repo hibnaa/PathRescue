@@ -11,9 +11,9 @@ afterEach(async () => {
 });
 
 const status: Status = {
-  version: "0", running: false, paused: false, has_analysis: false, last_check: null, interrupted: [], volumes: [],
+  version: "0", running: false, paused: false, has_analysis: false, last_check: null, interrupted: [], volumes: [], can_run_in_background: true,
   index: { roots: [], entries: 0, moves: 0, db_bytes: 0 },
-  settings: { theme: "system", language: "en", roots: [], excludes: [], disabled_adapters: [], enabled_adapters: [], shortcut_dirs: [], config_paths: [], edit_config_files: false, watch: false, watch_interval_secs: 15, check_network: false },
+  settings: { theme: "system", language: "en", roots: [], excludes: [], disabled_adapters: [], enabled_adapters: [], shortcut_dirs: [], config_paths: [], edit_config_files: false, watch: false, watch_interval_secs: 15, background: false, check_network: false },
 };
 
 const mock = (f: Parameters<typeof mockIPC>[0]) => {

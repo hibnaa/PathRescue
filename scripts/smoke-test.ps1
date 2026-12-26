@@ -63,11 +63,19 @@ $setup = Get-Item "$Folder/*setup.exe"
 if ((Start-Process $setup '/S' -Wait -PassThru).ExitCode) { throw 'the installer failed' }
 $key = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PathRescue
 $dir = $key.InstallLocation.Trim('"')
+foreach ($d in $dir, $app) {
+    if (-not (Test-Path "$d\THIRD-PARTY-LICENSES.txt")) { throw "$d lacks the third-party licenses" }
+}
 Test-Window "$dir\PathRescue.exe"
+# What the switch for following in the background writes. Uninstalling must not leave it behind.
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
+Set-ItemProperty $run PathRescue "`"$dir\PathRescue.exe`" --background"
 if ((Start-Process "$dir\uninstall.exe" '/S' -Wait -PassThru).ExitCode) { throw 'the uninstaller failed' }
 $until = (Get-Date).AddSeconds(30)
 while ((Test-Path "$dir\PathRescue.exe") -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 300 }
 if (Test-Path "$dir\PathRescue.exe") { throw 'the program is still there after uninstalling' }
 if (Test-Path $dir) { throw "left behind: $(Get-ChildItem $dir -Recurse -Name)" }
 if (-not (Test-Path "$data\keep.txt")) { throw 'uninstalling removed the backups' }
+if ((Get-Item $run).GetValue('PathRescue')) { throw 'uninstalling left the autostart entry behind' }
 Write-Host 'ok: installs, starts and uninstalls, and keeps backups'

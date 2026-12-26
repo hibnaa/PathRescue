@@ -20,7 +20,24 @@ pub struct Manifest {
     /// Executables that must be closed before a repair.
     #[serde(default)]
     pub processes: Vec<String>,
+    /// What the application writes instead of the profile folder, such as `$USER_HOME$`.
+    #[serde(default)]
+    home: Option<String>,
     files: Vec<FileRule>,
+    #[serde(skip)]
+    builtin: bool,
+}
+
+/// Definitions that ship with PathRescue. Their layouts were checked, see docs/RESEARCH.md.
+const BUILTIN: &[&str] = &[
+    include_str!("../../adapters/jetbrains.toml"),
+    include_str!("../../adapters/unity-hub.toml"),
+    include_str!("../../adapters/blender.toml"),
+    include_str!("../../adapters/obs-studio.toml"),
+];
+
+pub fn builtin() -> impl Iterator<Item = Manifest> {
+    BUILTIN.iter().map(|s| Manifest { builtin: true, ..parse(s).expect("checked by a test") })
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -43,6 +60,17 @@ struct ValueRule {
     select: String,
     #[serde(default)]
     kind: Kind,
+    #[serde(default)]
+    category: Group,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Group {
+    #[default]
+    Config,
+    Project,
+    Recent,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
@@ -141,6 +169,36 @@ fn selects(select: &str, n: &Node) -> bool {
 }
 
 impl Manifest {
+    fn home_prefix(env: &Env) -> String {
+        env.home.to_string_lossy().replace('\\', "/")
+    }
+
+    /// Writes the profile folder out, so that such values are recognised as paths.
+    fn expand(&self, env: &Env, mut nodes: Vec<Node>) -> Vec<Node> {
+        if let Some(token) = &self.home {
+            for n in &mut nodes {
+                if let Some(rest) = n.value.strip_prefix(token.as_str()).filter(|r| r.is_empty() || r.starts_with('/'))
+                {
+                    n.value = Self::home_prefix(env) + rest;
+                }
+            }
+        }
+        nodes
+    }
+
+    /// The opposite of [`Self::expand`], for new values.
+    fn collapse(&self, env: &Env, value: String) -> String {
+        let home = Self::home_prefix(env);
+        match (&self.home, value.get(..home.len()), value.get(home.len()..)) {
+            (Some(token), Some(start), Some(rest))
+                if paths::fold(start) == paths::fold(&home) && (rest.is_empty() || rest.starts_with('/')) =>
+            {
+                format!("{token}{rest}")
+            }
+            _ => value,
+        }
+    }
+
     fn matching_files(&self, env: &Env, rule: &FileRule) -> Vec<PathBuf> {
         let Some((var, rest)) = split_base(&rule.path) else { return vec![] };
         let base = match var {
@@ -201,7 +259,7 @@ impl Adapter for Manifest {
             capability: if self.files.iter().any(|f| f.repair) { Capability::Repair } else { Capability::ScanOnly },
             verified_with: self.verified_with.clone(),
             processes: self.processes.clone(),
-            builtin: false,
+            builtin: self.builtin,
         }
     }
 
@@ -214,7 +272,7 @@ impl Adapter for Manifest {
         for rule in &self.files {
             for f in self.matching_files(cx.env, rule) {
                 cx.control.checkpoint()?;
-                let nodes = match read_nodes(&f, rule.format) {
+                let nodes = match read_nodes(&f, rule.format).map(|n| self.expand(cx.env, n)) {
                     Ok(n) => n,
                     Err(e) => {
                         out.problem(&f, e);
@@ -223,9 +281,12 @@ impl Adapter for Manifest {
                 };
                 for v in &rule.values {
                     let from = out.refs.len();
-                    collect_nodes(&f, &nodes, out, |n| {
-                        selects(&v.select, n).then_some((Category::Config, rule.repair))
-                    });
+                    let category = match v.category {
+                        Group::Config => Category::Config,
+                        Group::Project => Category::Project,
+                        Group::Recent => Category::Recent,
+                    };
+                    collect_nodes(&f, &nodes, out, |n| selects(&v.select, n).then_some((category, rule.repair)));
                     for r in &mut out.refs[from..] {
                         r.hints.is_dir = match v.kind {
                             Kind::Any => None,
@@ -241,10 +302,18 @@ impl Adapter for Manifest {
     fn propose(&self, cx: &Ctx, fixes: &[Fix], out: &mut Proposal) -> Result<()> {
         for rule in self.files.iter().filter(|r| r.repair) {
             for f in self.matching_files(cx.env, rule) {
-                let Ok(nodes) = read_nodes(&f, rule.format) else { continue };
-                let edits = edits_for(&nodes, fixes, &mut out.notes, true, |n| {
+                let Ok(raw) = read_nodes(&f, rule.format) else { continue };
+                let nodes = self.expand(cx.env, raw.clone());
+                let mut edits = edits_for(&nodes, fixes, &mut out.notes, true, |n| {
                     rule.values.iter().any(|v| selects(&v.select, n))
                 });
+                if self.home.is_some() {
+                    for e in &mut edits {
+                        let Some(n) = raw.iter().find(|n| n.locator == e.locator) else { continue };
+                        e.old = n.value.clone();
+                        e.new = self.collapse(cx.env, std::mem::take(&mut e.new));
+                    }
+                }
                 push_text_op(out, &f, rule.format, edits, false);
             }
         }
@@ -280,6 +349,11 @@ mod tests {
         }
         assert!(parse("schema=1\nid='x'\nname='X'\nrun='calc.exe'\nfiles=[]").is_err());
         assert!(parse("schema=2\nid='x'\nname='X'\nfiles=[]").is_err());
+    }
+
+    #[test]
+    fn built_in_definitions_are_valid() {
+        assert_eq!(builtin().filter(|m| !m.verified_with.is_empty()).count(), BUILTIN.len());
     }
 
     #[test]

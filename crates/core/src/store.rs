@@ -6,7 +6,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 
 pub struct Store {
     pub(crate) conn: Connection,
@@ -70,6 +70,9 @@ impl Store {
                 volume INTEGER, fid INTEGER, size INTEGER, mtime INTEGER, ctime INTEGER,
                 hash TEXT, remote TEXT, head TEXT, children TEXT, seen_at INTEGER NOT NULL) WITHOUT ROWID;
              CREATE INDEX IF NOT EXISTS known_fid ON known(fid);
+             -- Content of a few files in remembered folders, to recognise a copy on another drive.
+             CREATE TABLE IF NOT EXISTS samples(
+                key TEXT NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(key, name)) WITHOUT ROWID;
              PRAGMA user_version={SCHEMA_VERSION};
              COMMIT;"
         ))?;

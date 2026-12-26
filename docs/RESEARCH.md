@@ -46,3 +46,41 @@ None of them combines several applications, finds the new location by evidence, 
 ## Windows Terminal
 
 `settings.json` keeps `startingDirectory`, `backgroundImage` and `icon` per profile. It became the example for adapter files.
+
+## Android Studio 2026.1.1 and JetBrains IDEs
+
+- `%APPDATA%\Google\AndroidStudio<version>\options\recentProjects.xml` holds the component `RecentProjectsManager`. Each project is the key of an entry in the map `additionalInfo`; `lastOpenedProject` and `lastProjectLocation` are options. Paths use forward slashes, and `$USER_HOME$` stands for the profile folder. The files of versions 2023.2, 2024.2 and 2026.1.1 look alike.
+- The field names match `RecentProjectMetaInfo.kt` and `RecentProjectsManagerBase.kt` in the public source of the IntelliJ platform. JetBrains' own IDEs use the same code and keep their files in `%APPDATA%\JetBrains\<product>`. None was installed, so this was **not tried with one**.
+- `trusted-paths.xml` lists folders that may run code. It is not touched: trust should be given again by the user.
+
+## Unity Hub 4.0.4
+
+- `%APPDATA%\UnityHub\projects-v1.json` maps each project path to a record that repeats it in `path`. Both change in one edit. `projectDir.json` holds the default folder.
+- The editor's own recent list is in the registry, which PathRescue does not edit.
+
+## Blender 4.2 to 5.3
+
+- `%APPDATA%\Blender Foundation\Blender\<version>\config\recent-files.txt` has one path per line. `bookmarks.txt` has the sections `[Bookmarks]` and `[Recent]`, folder paths with a trailing backslash and optional names in lines starting with `!`.
+- Paths inside `.blend` files are binary data and not touched. Blender has *File > External Data > Find Missing Files* for them.
+
+## OBS Studio 32.1.2
+
+- `basic\profiles\*\basic.ini` holds the recording folders. OBS escapes backslashes there, so `C:\\new` must not become `C:\new`: OBS would read the `\n` as a line break. PathRescue keeps doubled backslashes doubled.
+- `basic\scenes\*.json` holds sources, filters, transitions and scripts. The scenes on the examined PC contained no media, so the field names come from the public source of this version: `file` (image), `local_file` (media), `files[].value` (slide show), `playlist[].value` (VLC), `image_path` (filters), `path` and `track_matte_path` (stinger), `path` (scripts). The repair itself was tested with files written in that form.
+- `service.json` contains the stream key and is never opened.
+
+## Playlists
+
+M3U files are one path per line, with comments starting with `#`. XSPF, WPL and ZPL are XML, PLS is INI. They are handled like other plain files: only in the places you choose, and only reported until you allow repairs. Relative entries are left alone.
+
+## Unreal Engine
+
+An installation of Unreal Engine 5.8 without projects or custom builds was available. It contained no paths to examine, so there is no adapter.
+
+## Background process
+
+Windows starts programs listed under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` when the user signs in. That needs no administrator rights and can be switched off in the Task Manager as well.
+
+## Starting
+
+A web view that cannot start (missing runtime, unusable or still occupied data folder) made version 0.1.0 end without a word. The occupied folder was reproduced: error `0x800700AA`, caused by a web view process left over from a killed instance.

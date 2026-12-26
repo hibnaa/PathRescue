@@ -1,0 +1,31 @@
+schema = 1
+id = "obs-studio"
+name = "OBS Studio"
+verified_with = "32.1.2"
+processes = ["obs64.exe"]
+
+# Images, media, slide shows, playlists, filters and scripts. Names of the fields: docs/RESEARCH.md
+[[files]]
+path = "${APPDATA}/obs-studio/basic/scenes/*.json"
+format = "json"
+repair = true
+values = [
+  { select = "/sources/*/settings/file", kind = "file" },
+  { select = "/sources/*/settings/local_file", kind = "file" },
+  { select = "/sources/*/settings/files/*/value" },
+  { select = "/sources/*/settings/playlist/*/value" },
+  { select = "/sources/*/filters/*/settings/image_path", kind = "file" },
+  { select = "/transitions/*/settings/path", kind = "file" },
+  { select = "/transitions/*/settings/track_matte_path", kind = "file" },
+  { select = "/modules/scripts-tool/*/path", kind = "file" },
+]
+
+[[files]]
+path = "${APPDATA}/obs-studio/basic/profiles/*/basic.ini"
+format = "ini"
+repair = true
+values = [
+  { select = "/SimpleOutput/FilePath", kind = "dir" },
+  { select = "/AdvOut/RecFilePath", kind = "dir" },
+  { select = "/AdvOut/FFFilePath", kind = "dir" },
+]

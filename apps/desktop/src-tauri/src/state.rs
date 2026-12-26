@@ -21,6 +21,8 @@ pub struct App {
     /// Plans shown in the preview. The web view only ever refers to them by id.
     pub plans: Mutex<HashMap<String, Plan>>,
     quit: AtomicBool,
+    /// Whether signing in may start this program: not for portable copies and test profiles.
+    pub installed: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -31,13 +33,14 @@ pub struct LastCheck {
 }
 
 impl App {
-    pub fn new(rescue: Rescue) -> App {
+    pub fn new(rescue: Rescue, installed: bool) -> App {
         App {
             rescue,
             task: Mutex::new(None),
             analysis: Mutex::new(None),
             plans: Mutex::new(HashMap::new()),
             quit: AtomicBool::new(false),
+            installed,
         }
     }
 

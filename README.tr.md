@@ -27,6 +27,8 @@ Projenin sertifikası olmadığı için dosyalar **kod imzalı değildir**. Smar
 
 PathRescue en güvenilir sonucu, klasörü bir şey taşınmadan *önce* dizine almışsa verir. Sonradan da yardımcı olur ama kanıtlar daha zayıftır.
 
+PathRescue açıkken taşımaları izler. **Ayarlar** bölümünden, pencere kapalıyken de küçük bir sürecin izlemeyi sürdürmesini seçebilirsin. Bildirim alanında bir simge gösterir, yeni bozulan bağlantıları haber verir ve kendiliğinden hiçbir şeyi onarmaz. Başlangıçta kapalıdır, taşınabilir sürümde yoktur.
+
 ## Neleri onarır
 
 | Uygulama | Başvurular | Doğrulanan sürüm |
@@ -35,7 +37,11 @@ PathRescue en güvenilir sonucu, klasörü bir şey taşınmadan *önce* dizine 
 | Codex CLI | Oturum günlükleri, oturum veritabanı, güvenilen projeler | 0.180.0 |
 | Visual Studio Code | Son açılanlar, çalışma alanı durumu, profil eşlemeleri, `.code-workspace` dosyaları | 1.151.1 |
 | Windows kısayolları | Masaüstü, Başlat menüsü ve görev çubuğunda hedef, çalışma klasörü, simge | Windows 11 |
-| JSON, YAML, TOML, INI, XML | Tamamı bir yol olan değerler. Sen izin verene kadar yalnızca bildirir | yok |
+| Android Studio, JetBrains IDE'leri | Son projeler ve son açılan proje | Android Studio 2026.1.1; JetBrains'in kendi IDE'leri denenmedi |
+| Unity Hub | Proje listesi, varsayılan proje klasörü | 4.0.4 |
+| Blender | Son dosyalar, yer imli ve son klasörler | 4.2 - 5.3 |
+| OBS Studio | Sahnelerdeki görsel, medya, çalma listesi, filtre ve betikler, kayıt klasörleri | 32.1.2 |
+| JSON, YAML, TOML, INI, XML, M3U | Tamamı bir yol olan değerler. Sen izin verene kadar yalnızca bildirir | yok |
 
 Başka uygulamalar [adapter dosyalarıyla](docs/ADAPTERS.md) eklenebilir. Bunlar yalnızca veridir, kod çalıştıramaz.
 
@@ -63,7 +69,7 @@ Windows birden çok dosyayı tek ve bölünmez bir adımda değiştiremez. Onar�
 
 ## Bilinen sınırlamalar
 
-- Başka sürücüye taşıma, kopyalayıp silmektir. Kopyanın kimliği yenidir; PathRescue dosyanın içeriğini önceden kaydetmediyse taşımayı yalnızca çıkarımla bulur.
+- Başka sürücüye taşıma, kopyalayıp silmektir. Kopyanın kimliği yenidir; PathRescue içeriği önceden kaydetmediyse taşımayı yalnızca çıkarımla bulur. Klasörlerde birkaç dosyanın içeriğini hatırlar; bu güçlü bir işarettir ama kanıt değildir.
 - Dizine alınan klasörlerin dışındaki dosyalar bulunamaz.
 - Konuşma metinleri değiştirilmez. Oturumlarda geçen eski yollar olduğu gibi kalır.
 - Codex masaüstü uygulamasının verilerine dokunulmaz, yalnızca CLI desteklenir.
@@ -75,6 +81,6 @@ Performans ölçümleri [docs/BENCHMARKS.md](docs/BENCHMARKS.md), geliştirme bi
 
 ## Lisans
 
-[MIT](LICENSE)
+[MIT](LICENSE). Programın içindeki bileşenlerin lisansları [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt) dosyasındadır; bu dosya her indirmenin içinde de bulunur.
 
-PathRescue bağımsız bir projedir; Anthropic, OpenAI veya Microsoft ile bağlantısı yoktur.
+PathRescue bağımsız bir projedir; Anthropic, OpenAI, Microsoft veya diğer uygulamaların üreticileriyle bağlantısı yoktur.

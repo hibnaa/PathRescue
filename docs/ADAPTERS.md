@@ -17,13 +17,16 @@ processes = ["MyApp.exe"]        # must be closed before a repair
 
 [[files]]
 path = "${APPDATA}/My App/settings.json"
-format = "json"                  # json, jsonl, yaml, toml, ini or xml
+format = "json"                  # json, jsonl, yaml, toml, ini, xml or lines (one path per line)
 repair = true                    # false or missing: only report
 
   [[files.values]]
   select = "/recent/*/folder"
   kind = "dir"                   # any (default), file or dir
+  category = "project"           # config (default), project or recent
 ```
+
+If the application writes a variable instead of the profile folder, add for example `home = "$USER_HOME$"` at the top level. PathRescue then reads and writes such values correctly.
 
 **Paths** start with `${APPDATA}`, `${LOCALAPPDATA}` or `${USERPROFILE}`. `*` matches within one folder level.
 
@@ -41,6 +44,8 @@ PathRescue changes a value only if the whole value is an absolute path or a `fil
 They still see the files they name, so read an adapter file before you switch it on.
 
 ## Built-in adapters
+
+Android Studio, Unity Hub, Blender and OBS Studio are adapter files that ship with the program, in [`crates/core/adapters`](../crates/core/adapters). They need no switching on. If editing values is enough for an application, a file there plus a test and an entry in [RESEARCH.md](RESEARCH.md) is all it takes.
 
 Applications that need more than editing values, such as renaming session folders or updating a database, get an adapter in Rust. It implements `Adapter` in [`crates/core/src/adapters/mod.rs`](../crates/core/src/adapters/mod.rs):
 
