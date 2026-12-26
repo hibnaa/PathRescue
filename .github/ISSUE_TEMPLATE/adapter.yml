@@ -1,0 +1,15 @@
+name: Application support
+description: Request or offer support for another application
+labels: [adapter]
+body:
+  - type: input
+    id: app
+    attributes: { label: Application and version }
+    validations: { required: true }
+  - type: textarea
+    id: where
+    attributes: { label: Where does it keep paths?, description: "Files, format and fields, with made-up values. Say how you found out." }
+    validations: { required: true }
+  - type: textarea
+    id: effect
+    attributes: { label: What breaks when a file or folder moves? }

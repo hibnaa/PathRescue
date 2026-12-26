@@ -1,0 +1,54 @@
+# Benchmarks
+
+All numbers come from the programs named here and were not edited. Your results depend on the disk, the antivirus software and the state of the file cache.
+
+## Core
+
+`cargo run --release --example bench -p pathrescue-core -- <files>` creates small synthetic files, 20 per folder, and measures the operations below. Every tenth file is called `README.md` or `index.txt`, so many share a name. The files were just created and are in the **file cache**; the first index after a restart takes longer, depending on the disk.
+
+<!-- core -->
+|  | Desktop PC |
+| --- | --- |
+| Files and folders | 105,203 |
+| First index | 747 ms |
+| Scan again, nothing changed | 102 ms |
+| Scan again, reading every folder | 461 ms |
+| Ask the change journal 100 times, nothing changed | 20 ms |
+| Recover 100 moved folders | 52 ms |
+| Look up 1,000 paths in the database | 43 ms |
+| Find new locations for 1,000 broken links | 510 ms |
+| Repair 200 session logs of 1 MB | 5.83 s |
+| Restore them | 2.45 s |
+| Read / written during the first index | 15 / 30 MB |
+| Peak memory while indexing and searching | 30 MB |
+| Database | 15 MB |
+<!-- /core -->
+
+- *Broken links*: half of them point into folders that were moved, the other half to files that never existed. All links into moved folders were matched with proof.
+- *Repair*: 1,000 values in each file, including backup, journal, verification and flushing to disk.
+- *Read* and *written* are what the process transferred, not necessarily what reached the disk.
+
+An early version needed 25 seconds for 1,000 links with only 10,000 files, because it opened every file with a matching name. It now ranks them in the index first and checks only the best on disk.
+
+## Application
+
+`node e2e/measure.ts <PathRescue.exe>` in `apps/desktop` starts the released build on a synthetic profile with 10,000 indexed files. Measured on the desktop PC below, on 26 December 2026.
+
+| Measurement | Result |
+| --- | --- |
+| First start with a new profile, until content is visible | 0.72 s |
+| Repeated start, median of 5 | 0.68 s |
+| Idle CPU of the PathRescue process, share of one core, five windows of 6 s | 0% in all |
+| … including WebView2 | 0–0.95%, mean 0.29% |
+| Idle CPU of the PathRescue process while following moves every 5 s | 0–0.24%, mean 0.05% |
+| … including WebView2 | 0–0.48%, mean 0.24% |
+| Private memory of the PathRescue process | 6 MB |
+| … including WebView2 | 187–191 MB |
+| Installer size | 3.3 MB |
+
+CPU time is counted in steps of 15.6 ms, so 0.26% is a single step. Following moves makes no difference that this method could tell apart from noise. "First start" does not mean a start right after booting Windows, which was not measured.
+
+## Computers
+
+- **Desktop PC**: AMD Ryzen 5 5600 (12 threads), 32 GB RAM, NTFS, Windows 11 build 26300, Microsoft Defender active
+<!-- runner -->
