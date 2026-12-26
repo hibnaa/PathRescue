@@ -16,6 +16,9 @@ use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::ops::Range;
 
+/// Far beyond real files. Deeper ones are refused, because addresses grow with every level.
+const MAX_DEPTH: usize = 256;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Format {

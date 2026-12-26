@@ -1,11 +1,9 @@
 //! Position-tracking JSON reader. Accepts comments and trailing commas (JSONC), because VS Code
 //! and several other tools write them.
 
-use super::{esc, parse_err, Node, Style};
+use super::{esc, parse_err, Node, Style, MAX_DEPTH};
 use crate::error::{Error, Result};
 use std::collections::HashSet;
-
-const MAX_DEPTH: usize = 256;
 
 struct P<'a> {
     s: &'a str,

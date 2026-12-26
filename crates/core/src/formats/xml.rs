@@ -1,4 +1,4 @@
-use super::{esc, parse_err, Node, Style};
+use super::{esc, parse_err, Node, Style, MAX_DEPTH};
 use crate::error::Result;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
@@ -49,6 +49,9 @@ pub fn scan(text: &str) -> Result<Vec<Node>> {
                 }
                 let lvl = open(&mut stack, e, text, start, end, &mut out)?;
                 if matches!(ev, Event::Start(_)) {
+                    if stack.len() > MAX_DEPTH {
+                        return Err(parse_err("XML", start, "nested too deeply"));
+                    }
                     stack.push(lvl);
                 }
             }

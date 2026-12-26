@@ -13,10 +13,10 @@ pub enum Encoding {
 pub fn decode(bytes: &[u8]) -> Result<(Encoding, String)> {
     let unsupported = |m: &str| Error::Unsupported(m.to_string());
     let utf16 = |body: &[u8], conv: fn([u8; 2]) -> u16| -> Result<String> {
-        if body.len() % 2 != 0 {
+        if !body.len().is_multiple_of(2) {
             return Err(unsupported("truncated UTF-16 text"));
         }
-        let units: Vec<u16> = body.chunks_exact(2).map(|c| conv([c[0], c[1]])).collect();
+        let units: Vec<u16> = body.as_chunks::<2>().0.iter().map(|c| conv(*c)).collect();
         String::from_utf16(&units).map_err(|_| unsupported("invalid UTF-16 text"))
     };
     if let Some(body) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {

@@ -173,3 +173,31 @@ proptest! {
         }
     }
 }
+
+/// A hostile or broken file must not exhaust the stack: that would abort the whole application.
+#[test]
+fn deep_nesting_is_refused_or_read_without_crashing() {
+    let n = 200_000;
+    let docs = [
+        (Format::Json, "[".repeat(n)),
+        (Format::Json, format!("{}1{}", "{\"a\":".repeat(n), "}".repeat(n))),
+        (Format::Yaml, "[".repeat(n)),
+        (Format::Yaml, format!("{}x", "- ".repeat(n))),
+        (Format::Yaml, format!("{}1{}", "{a: ".repeat(n), "}".repeat(n))),
+        (Format::Toml, format!("a = {}", "[".repeat(n))),
+        (Format::Toml, format!("a = {}1{}", "{b = ".repeat(n), "}".repeat(n))),
+        (Format::Toml, format!("a{} = 1", ".b".repeat(n))),
+        (Format::Xml, format!("{}x{}", "<a>".repeat(n), "</a>".repeat(n))),
+        (Format::Ini, "[".repeat(n)),
+    ];
+    // Checks run on threads with the default stack size.
+    std::thread::spawn(move || {
+        for (f, d) in docs {
+            let t = std::time::Instant::now();
+            assert!(scan(f, &d).is_err(), "{f:?}");
+            assert!(t.elapsed().as_secs() < 10, "{f:?} took {:?}", t.elapsed());
+        }
+    })
+    .join()
+    .unwrap();
+}

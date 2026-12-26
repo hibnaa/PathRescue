@@ -1,4 +1,4 @@
-use super::{esc, parse_err, Node, Style};
+use super::{esc, parse_err, Node, Style, MAX_DEPTH};
 use crate::error::Result;
 use saphyr_parser::{Event, Parser, ScalarStyle};
 
@@ -32,6 +32,9 @@ pub fn scan(text: &str) -> Result<Vec<Node>> {
 
     for ev in Parser::new_from_str(text) {
         let (ev, span) = ev.map_err(|e| parse_err("YAML", at(e.marker().index()), e.info()))?;
+        if stack.len() > MAX_DEPTH {
+            return Err(parse_err("YAML", at(span.start.index()), "nested too deeply"));
+        }
         match ev {
             Event::DocumentStart(_) => {
                 path = if doc == 0 { String::new() } else { format!("/---{doc}") };
