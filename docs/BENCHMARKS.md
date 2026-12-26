@@ -33,21 +33,21 @@ An early version needed 25 seconds for 1,000 links with only 10,000 files, becau
 
 ## Application
 
-`node e2e/measure.ts <PathRescue.exe>` in `apps/desktop` starts the released build on a synthetic profile with 10,000 indexed files. Measured on the desktop PC below, on 26 December 2026.
+`node e2e/measure.ts <PathRescue.exe>` in `apps/desktop` starts the program on a synthetic profile with 10,000 indexed files. Measured with the published version 0.1.0 on the desktop PC below, on 27 December 2026.
 
 | Measurement | Result |
 | --- | --- |
-| First start with a new profile, until content is visible | 0.72 s |
-| Repeated start, median of 5 | 0.68 s |
+| First start with a new profile, until content is visible | 0.71 s |
+| Repeated start, median of 5 | 0.69 s |
 | Idle CPU of the PathRescue process, share of one core, five windows of 6 s | 0% in all |
-| … including WebView2 | 0–0.95%, mean 0.29% |
-| Idle CPU of the PathRescue process while following moves every 5 s | 0–0.24%, mean 0.05% |
-| … including WebView2 | 0–0.48%, mean 0.24% |
+| … including WebView2 | 0–0.48%, mean 0.10% |
+| Idle CPU of the PathRescue process while following moves every 5 s | 0–0.24%, mean 0.10% |
+| … including WebView2 | 0.24–0.96%, mean 0.57% |
 | Private memory of the PathRescue process | 6 MB |
-| … including WebView2 | 187–191 MB |
+| … including WebView2 | 193–196 MB |
 | Installer size | 3.3 MB |
 
-CPU time is counted in steps of 15.6 ms, so 0.26% is a single step. Following moves makes no difference that this method could tell apart from noise. "First start" does not mean a start right after booting Windows, which was not measured.
+CPU time is counted in steps of 15.6 ms, so 0.26% is a single step. An earlier run of the same measurement gave the opposite order for the two WebView2 rows, so their difference is noise. "First start" does not mean a start right after booting Windows, which was not measured.
 
 ## Computers
 
