@@ -9,8 +9,7 @@ struct Ctx<'a> {
 }
 
 pub fn scan(text: &str) -> Result<Vec<Node>> {
-    let doc = Document::parse(text)
-        .map_err(|e| parse_err("TOML", e.span().map_or(0, |s| s.start), e.message()))?;
+    let doc = Document::parse(text).map_err(|e| parse_err("TOML", e.span().map_or(0, |s| s.start), e.message()))?;
     let mut c = Ctx { text, out: vec![] };
     c.table(doc.as_table(), "");
     c.out.sort_by_key(|n| n.span.start);

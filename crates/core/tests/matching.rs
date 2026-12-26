@@ -99,13 +99,16 @@ fn repositories_match_by_remote_even_when_renamed() {
     repo("new/other-name", "git@github.com:me/tool.git");
     repo("else/tool", "https://github.com/other/tool");
     l.scan();
-    let m = l.find(&l.root.join("old\\tool"), Hints {
-        is_dir: Some(true),
-        git_remote: Some("github.com/me/tool".into()),
-        git_commit: Some(sha.clone()),
-        children: vec!["src/main.rs".into()],
-        ..Default::default()
-    });
+    let m = l.find(
+        &l.root.join("old\\tool"),
+        Hints {
+            is_dir: Some(true),
+            git_remote: Some("github.com/me/tool".into()),
+            git_commit: Some(sha.clone()),
+            children: vec!["src/main.rs".into()],
+            ..Default::default()
+        },
+    );
     assert_eq!(m.candidates[0].path, l.root.join("new\\other-name"));
     assert_eq!(m.candidates[0].level, Level::Strong);
     let wrong = m.candidates.iter().find(|c| c.path.ends_with("else\\tool")).unwrap();

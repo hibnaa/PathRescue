@@ -60,7 +60,10 @@ fn second_scan_is_incremental_and_detects_moves_by_id() {
     assert_eq!((r.added, r.moved), (1, 1));
     assert_in_sync(&s, &l.root);
     let m = &s.moves(10).unwrap()[0];
-    assert_eq!((m.old_path.clone(), m.new_path.clone(), m.is_dir), (l.root.join("a/proj".replace('/', "\\")), l.root.join("b\\Çalışma"), true));
+    assert_eq!(
+        (m.old_path.clone(), m.new_path.clone(), m.is_dir),
+        (l.root.join("a/proj".replace('/', "\\")), l.root.join("b\\Çalışma"), true)
+    );
     let f = s.follow_moves(&l.root.join("a\\proj\\src\\main.rs")).unwrap();
     assert_eq!(f, [(l.root.join("b\\Çalışma\\src\\main.rs"), true)]);
 }
@@ -108,8 +111,14 @@ fn hard_links_and_replaced_files_are_not_moves() {
 #[test]
 fn junction_cycles_terminate_and_long_paths_work() {
     let l = lab();
-    let ok = std::process::Command::new("cmd").args(["/c", "mklink", "/J"])
-        .arg(l.root.join("a\\cycle")).arg(&l.root).output().unwrap().status.success();
+    let ok = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(l.root.join("a\\cycle"))
+        .arg(&l.root)
+        .output()
+        .unwrap()
+        .status
+        .success();
     assert!(ok);
     let mut deep = PathBuf::from(format!(r"\\?\{}", l.root.display()));
     for i in 0..12 {
@@ -165,7 +174,8 @@ fn denied_directories_are_counted_and_skipped() {
     let l = lab();
     let secret = l.root.join("a\\proj");
     let user = std::env::var("USERNAME").unwrap();
-    let acl = |args: &[&str]| std::process::Command::new("icacls").arg(&secret).args(args).output().unwrap().status.success();
+    let acl =
+        |args: &[&str]| std::process::Command::new("icacls").arg(&secret).args(args).output().unwrap().status.success();
     assert!(acl(&["/deny", &format!("{user}:(RD)")]));
     let s = Store::open(&l.data).unwrap();
     let r = scan(&s, &l.root);

@@ -8,9 +8,7 @@ fn repair(format: Format, src: &str) -> String {
     let edits: Vec<TextEdit> = scan(format, src)
         .unwrap()
         .into_iter()
-        .filter_map(|x| {
-            Some(TextEdit { new: paths::rebase(&x.value, o, n)?, old: x.value, locator: x.locator })
-        })
+        .filter_map(|x| Some(TextEdit { new: paths::rebase(&x.value, o, n)?, old: x.value, locator: x.locator }))
         .collect();
     assert!(!edits.is_empty(), "nothing found in {src}");
     let (out, locs) = apply(format, src, &edits).unwrap();
@@ -49,7 +47,10 @@ fn jsonl_touches_only_matching_lines() {
 fn toml_keys_and_values() {
     let src = "# top\n[projects.'C:\\Old Place\\proj']\ntrust_level = \"trusted\" # why\n\n[projects.\"c:\\\\old place\\\\proj\\\\sub\"]\ntrust_level='trusted'\n[m]\nargs = [ 'C:\\Old Place\\proj\\a.js', \"-x\" ]\n";
     let out = repair(Format::Toml, src);
-    assert!(out.starts_with("# top\n[projects.\"D:\\\\Yeni & Ünlü\\\\proj's\"]\ntrust_level = \"trusted\" # why\n"), "{out}");
+    assert!(
+        out.starts_with("# top\n[projects.\"D:\\\\Yeni & Ünlü\\\\proj's\"]\ntrust_level = \"trusted\" # why\n"),
+        "{out}"
+    );
     assert!(out.contains("args = [ \"D:\\\\Yeni & Ünlü\\\\proj's\\\\a.js\", \"-x\" ]"));
 }
 
@@ -64,19 +65,31 @@ fn yaml_styles() {
 
 #[test]
 fn ini_and_xml() {
-    let out = repair(Format::Ini, "; c\r\n[s]\r\npath = C:\\Old Place\\proj\\a \r\nq=\"C:\\Old Place\\proj\"\r\nflag\r\n");
+    let out =
+        repair(Format::Ini, "; c\r\n[s]\r\npath = C:\\Old Place\\proj\\a \r\nq=\"C:\\Old Place\\proj\"\r\nflag\r\n");
     assert_eq!(out, "; c\r\n[s]\r\npath = D:\\Yeni & Ünlü\\proj's\\a \r\nq=\"D:\\Yeni & Ünlü\\proj's\"\r\nflag\r\n");
     let out = repair(Format::Xml, "<?xml version=\"1.0\"?>\n<a><!-- C:\\Old Place\\proj --><b p='C:\\Old Place\\proj' q=\"1\"/><b>  C:\\Old Place\\proj\\x </b></a>");
     assert!(out.contains("<!-- C:\\Old Place\\proj -->"));
-    assert!(out.contains("<b p='D:\\Yeni &amp; Ünlü\\proj&apos;s' q=\"1\"/><b>  D:\\Yeni &amp; Ünlü\\proj's\\x </b>"), "{out}");
+    assert!(
+        out.contains("<b p='D:\\Yeni &amp; Ünlü\\proj&apos;s' q=\"1\"/><b>  D:\\Yeni &amp; Ünlü\\proj's\\x </b>"),
+        "{out}"
+    );
 }
 
 #[test]
 fn malformed_documents_are_rejected() {
     for (f, s) in [
-        (Format::Json, "{\"a\": }"), (Format::Json, "{\"a\":1"), (Format::Json, "{} x"), (Format::Json, ""),
-        (Format::Jsonl, "{\"a\":1}\n{oops\n"), (Format::Toml, "a = "), (Format::Yaml, "a: [1, 2"),
-        (Format::Ini, "[open\nx=1"), (Format::Xml, "<a><b></a>"), (Format::Xml, "<a>"), (Format::Xml, "plain"),
+        (Format::Json, "{\"a\": }"),
+        (Format::Json, "{\"a\":1"),
+        (Format::Json, "{} x"),
+        (Format::Json, ""),
+        (Format::Jsonl, "{\"a\":1}\n{oops\n"),
+        (Format::Toml, "a = "),
+        (Format::Yaml, "a: [1, 2"),
+        (Format::Ini, "[open\nx=1"),
+        (Format::Xml, "<a><b></a>"),
+        (Format::Xml, "<a>"),
+        (Format::Xml, "plain"),
     ] {
         assert!(scan(f, s).is_err(), "{f:?} {s}");
     }

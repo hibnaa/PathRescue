@@ -39,9 +39,7 @@ pub fn scan(text: &str) -> Result<Vec<Node>> {
     let mut roots = 0;
     loop {
         let start = r.buffer_position() as usize;
-        let ev = r
-            .read_event()
-            .map_err(|e| parse_err("XML", r.error_position() as usize, e))?;
+        let ev = r.read_event().map_err(|e| parse_err("XML", r.error_position() as usize, e))?;
         let end = r.buffer_position() as usize;
         let top = stack.last_mut().expect("root level");
         match ev {
@@ -61,8 +59,7 @@ pub fn scan(text: &str) -> Result<Vec<Node>> {
                     let trimmed = raw.trim();
                     if !trimmed.is_empty() {
                         let s = span.start + (raw.len() - raw.trim_start().len());
-                        let value = quick_xml::escape::unescape(trimmed)
-                            .map_err(|e| parse_err("XML", s, e))?;
+                        let value = quick_xml::escape::unescape(trimmed).map_err(|e| parse_err("XML", s, e))?;
                         out.push(Node {
                             locator: lvl.path,
                             is_key: false,
@@ -106,11 +103,8 @@ fn open(
     top.text = None;
     let name = String::from_utf8_lossy(e.name().as_ref()).into_owned();
     let n = top.children.entry(name.clone()).or_insert(0);
-    let path = if *n == 0 {
-        format!("{}/{}", top.path, esc(&name))
-    } else {
-        format!("{}/{}[{n}]", top.path, esc(&name))
-    };
+    let path =
+        if *n == 0 { format!("{}/{}", top.path, esc(&name)) } else { format!("{}/{}[{n}]", top.path, esc(&name)) };
     *n += 1;
     let tag = &text[start..end];
     let mut from = 1 + name.len();

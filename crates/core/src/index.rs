@@ -16,9 +16,8 @@ use std::sync::mpsc::sync_channel;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-pub const DEFAULT_EXCLUDES: &[&str] = &[
-    "$Recycle.Bin", "System Volume Information", "Windows", "WinSxS", "node_modules", ".git", "$WinREAgent",
-];
+pub const DEFAULT_EXCLUDES: &[&str] =
+    &["$Recycle.Bin", "System Volume Information", "Windows", "WinSxS", "node_modules", ".git", "$WinREAgent"];
 
 const KIND_FILE: i64 = 0;
 const KIND_DIR: i64 = 1;
@@ -154,11 +153,7 @@ fn visit(job: &Job, full: bool) -> Outcome {
     if platform::list_dir(&job.path, &mut |e| entries.push(e)).is_err() {
         return Outcome::Failed;
     }
-    let repo = entries
-        .iter()
-        .any(|e| e.meta.is_dir && e.name == ".git")
-        .then(|| git::read(&job.path))
-        .flatten();
+    let repo = entries.iter().any(|e| e.meta.is_dir && e.name == ".git").then(|| git::read(&job.path)).flatten();
     Outcome::Listed { mtime: m.mtime, entries, repo }
 }
 
@@ -219,7 +214,11 @@ impl Store {
                 }
                 let seen: bool = self
                     .conn
-                    .query_row("SELECT 1 FROM roots WHERE path=? AND scanned_at IS NOT NULL", [root.to_string_lossy()], |_| Ok(true))
+                    .query_row(
+                        "SELECT 1 FROM roots WHERE path=? AND scanned_at IS NOT NULL",
+                        [root.to_string_lossy()],
+                        |_| Ok(true),
+                    )
                     .optional()?
                     .unwrap_or(false);
                 rescanned |= seen;
@@ -265,9 +264,8 @@ impl Store {
         let volume = fid.0 as i64;
         let name = root.to_string_lossy().into_owned();
         // Remember the journal position first, so changes made during the scan are replayed later.
-        let journal = platform::volume(root)
-            .filter(|v| v.persistent_ids)
-            .and_then(|v| platform::journal_position(&v.root).ok());
+        let journal =
+            platform::volume(root).filter(|v| v.persistent_ids).and_then(|v| platform::journal_position(&v.root).ok());
         let mut next_id = self.next_id()?;
         let root_row: Option<(i64, i64)> = self
             .conn
@@ -383,7 +381,11 @@ impl Store {
                 })();
                 if in_tx {
                     // Partial results are valid: unfinished directories keep `listed = 0`.
-                    self.conn.execute_batch(if matches!(res, Ok(()) | Err(Error::Cancelled)) { "COMMIT" } else { "ROLLBACK" })?;
+                    self.conn.execute_batch(if matches!(res, Ok(()) | Err(Error::Cancelled)) {
+                        "COMMIT"
+                    } else {
+                        "ROLLBACK"
+                    })?;
                 }
                 res
             };
@@ -412,21 +414,26 @@ impl Store {
     ) -> Result<()> {
         let mut known: HashMap<String, Row> = HashMap::new();
         if !fresh && job.listed != 0 || !fresh && self.has_children(job.id)? {
-            let mut st = self.conn.prepare_cached(
-                "SELECT id,name,kind,size,mtime,ctime,fid,listed,gone FROM entries WHERE parent=?",
-            )?;
+            let mut st = self
+                .conn
+                .prepare_cached("SELECT id,name,kind,size,mtime,ctime,fid,listed,gone FROM entries WHERE parent=?")?;
             let mut rows = st.query([job.id])?;
             while let Some(r) = rows.next()? {
                 let row = Row {
-                    id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, size: r.get(3)?, mtime: r.get(4)?,
-                    ctime: r.get(5)?, fid: r.get(6)?, listed: r.get(7)?, gone: r.get(8)?,
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    kind: r.get(2)?,
+                    size: r.get(3)?,
+                    mtime: r.get(4)?,
+                    ctime: r.get(5)?,
+                    fid: r.get(6)?,
+                    listed: r.get(7)?,
+                    gone: r.get(8)?,
                 };
                 known.insert(row.name.clone(), row);
             }
         }
-        let mut insert = self
-            .conn
-            .prepare_cached("INSERT INTO entries VALUES(?,?,?,?,?,?,?,?,?,?,0,0)")?;
+        let mut insert = self.conn.prepare_cached("INSERT INTO entries VALUES(?,?,?,?,?,?,?,?,?,?,0,0)")?;
         for e in entries {
             let m = &e.meta;
             let (kind, size) = (kind_of(m), m.size as i64);
@@ -457,7 +464,16 @@ impl Store {
                             let id = *next_id;
                             *next_id += 1;
                             insert.execute(params![
-                                id, job.id, e.name, paths::fold(&e.name), kind, size, m.mtime, m.ctime, volume, fid
+                                id,
+                                job.id,
+                                e.name,
+                                paths::fold(&e.name),
+                                kind,
+                                size,
+                                m.mtime,
+                                m.ctime,
+                                volume,
+                                fid
                             ])?;
                             report.added += 1;
                             (id, 0)
@@ -490,7 +506,14 @@ impl Store {
 
     /// If a known entry with this identity disappeared from its old place, re-attach its row (and
     /// with it the whole known subtree) at the new place and record the move.
-    pub(crate) fn adopt(&self, volume: i64, fid: i64, parent: i64, name: &str, path: &Path) -> Result<Option<(i64, i64)>> {
+    pub(crate) fn adopt(
+        &self,
+        volume: i64,
+        fid: i64,
+        parent: i64,
+        name: &str,
+        path: &Path,
+    ) -> Result<Option<(i64, i64)>> {
         let rows: Vec<(i64, i64, i64)> = self
             .conn
             .prepare_cached("SELECT id,kind,listed FROM entries WHERE fid=? AND volume=?")?
@@ -563,7 +586,9 @@ impl Store {
             for part in rest.split('\\').filter(|p| !p.is_empty()) {
                 let next: Option<i64> = self
                     .conn
-                    .prepare_cached("SELECT id FROM entries WHERE parent=? AND key=? ORDER BY gone=0 DESC, gone DESC LIMIT 1")?
+                    .prepare_cached(
+                        "SELECT id FROM entries WHERE parent=? AND key=? ORDER BY gone=0 DESC, gone DESC LIMIT 1",
+                    )?
                     .query_row(params![at, paths::fold(part)], |r| r.get(0))
                     .optional()?;
                 match next {
@@ -604,14 +629,18 @@ impl Store {
         for (id, key, kind, size, mtime, volume) in gone {
             let found: Vec<i64> = self
                 .conn
-                .prepare_cached("SELECT id FROM entries WHERE key=? AND id>=? AND kind=? AND volume<>? AND gone=0 LIMIT 20")?
+                .prepare_cached(
+                    "SELECT id FROM entries WHERE key=? AND id>=? AND kind=? AND volume<>? AND gone=0 LIMIT 20",
+                )?
                 .query_map(params![key, first_new, kind, volume], |r| r.get(0))?
                 .collect::<rusqlite::Result<_>>()?;
             let mut hits = vec![];
             for c in found {
                 let same = if kind == KIND_FILE {
                     let (s, m): (i64, i64) =
-                        self.conn.query_row("SELECT size,mtime FROM entries WHERE id=?", [c], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                        self.conn.query_row("SELECT size,mtime FROM entries WHERE id=?", [c], |r| {
+                            Ok((r.get(0)?, r.get(1)?))
+                        })?;
                     // FAT stores times in two-second steps.
                     s == size && size > 0 && (m - mtime).abs() <= 20_000_000
                 } else {

@@ -100,20 +100,11 @@ pub(crate) fn esc(key: &str) -> String {
 
 /// Splits a locator into unescaped segments (without the `#key` marker).
 pub fn segments(locator: &str) -> Vec<String> {
-    locator
-        .trim_end_matches("#key")
-        .split('/')
-        .skip(1)
-        .map(|s| s.replace("~1", "/").replace("~0", "~"))
-        .collect()
+    locator.trim_end_matches("#key").split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~")).collect()
 }
 
 pub(crate) fn parse_err(format: &'static str, offset: usize, message: impl ToString) -> Error {
-    Error::Parse {
-        format,
-        offset,
-        message: message.to_string(),
-    }
+    Error::Parse { format, offset, message: message.to_string() }
 }
 
 /// Lists all string values and keys of a document. Fails if the document is malformed.
@@ -168,9 +159,8 @@ fn render(style: Style, value: &str) -> Result<String> {
 pub fn apply(format: Format, text: &str, edits: &[TextEdit]) -> Result<(String, Vec<String>)> {
     use std::collections::{HashMap, HashSet};
     // For JSON Lines only the affected lines are parsed; the others are copied byte for byte.
-    let lines: Option<HashSet<usize>> = (format == Format::Jsonl).then(|| {
-        edits.iter().filter_map(|e| json::line_of(&e.locator)).collect()
-    });
+    let lines: Option<HashSet<usize>> =
+        (format == Format::Jsonl).then(|| edits.iter().filter_map(|e| json::line_of(&e.locator)).collect());
     let parse = |t: &str| match &lines {
         Some(lines) => json::scan_selected(t, lines),
         None => scan(format, t),
@@ -228,8 +218,7 @@ pub fn apply(format: Format, text: &str, edits: &[TextEdit]) -> Result<(String, 
             }
         }
     }
-    let position: HashMap<*const TextEdit, usize> =
-        chosen.iter().map(|(i, e)| (*e as *const TextEdit, *i)).collect();
+    let position: HashMap<*const TextEdit, usize> = chosen.iter().map(|(i, e)| (*e as *const TextEdit, *i)).collect();
     let locators = edits.iter().map(|e| after[position[&(e as *const _)]].locator.clone()).collect();
     Ok((out, locators))
 }

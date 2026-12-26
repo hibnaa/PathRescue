@@ -228,8 +228,20 @@ mod tests {
     #[test]
     fn rejects_things_that_are_not_paths() {
         for s in [
-            "", "c", "C:", "hello C:\\x", "https://a/b", "C:\\a|b", "C:\\*.txt", "vscode-remote://ssh/x",
-            "C:\\a\nb", "/usr/bin", "\\\\server", "\\\\.\\pipe\\x", "file:///home/x", "node C:\\a.js",
+            "",
+            "c",
+            "C:",
+            "hello C:\\x",
+            "https://a/b",
+            "C:\\a|b",
+            "C:\\*.txt",
+            "vscode-remote://ssh/x",
+            "C:\\a\nb",
+            "/usr/bin",
+            "\\\\server",
+            "\\\\.\\pipe\\x",
+            "file:///home/x",
+            "node C:\\a.js",
         ] {
             assert!(parse(s).is_none(), "{s}");
         }

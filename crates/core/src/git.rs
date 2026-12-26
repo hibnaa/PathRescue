@@ -88,7 +88,9 @@ mod tests {
     fn remotes_are_normalised_without_credentials() {
         let want = Some("github.com/a/b".to_string());
         for u in [
-            "https://github.com/A/b.git", "https://user:tok@github.com/a/b", "git@github.com:a/b.git",
+            "https://github.com/A/b.git",
+            "https://user:tok@github.com/a/b",
+            "git@github.com:a/b.git",
             "ssh://git@github.com:22/a/b.git",
         ] {
             assert_eq!(normalize_remote(u), want, "{u}");
@@ -105,7 +107,11 @@ mod tests {
         let sha = "a".repeat(40);
         fs::write(g.join("HEAD"), "ref: refs/heads/main\n").unwrap();
         fs::write(g.join("packed-refs"), format!("# x\n{sha} refs/heads/main\n")).unwrap();
-        fs::write(g.join("config"), "[remote \"up\"]\n url = x@h.com:u/r\n[remote \"origin\"]\n\turl = https://h.com/o/r\n").unwrap();
+        fs::write(
+            g.join("config"),
+            "[remote \"up\"]\n url = x@h.com:u/r\n[remote \"origin\"]\n\turl = https://h.com/o/r\n",
+        )
+        .unwrap();
         let r = read(t.path()).unwrap();
         assert_eq!((r.remote.as_deref(), r.head.as_deref()), (Some("h.com/o/r"), Some(sha.as_str())));
         assert!(has_commit(t.path(), &sha));

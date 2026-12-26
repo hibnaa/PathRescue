@@ -14,9 +14,7 @@ pub struct Store {
 }
 
 pub fn now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
 impl Store {
@@ -42,9 +40,7 @@ impl Store {
     fn migrate(&self) -> Result<()> {
         let v: i64 = self.conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if v > SCHEMA_VERSION {
-            return Err(crate::Error::Unsupported(
-                "the database was created by a newer version of PathRescue".into(),
-            ));
+            return Err(crate::Error::Unsupported("the database was created by a newer version of PathRescue".into()));
         }
         if v == SCHEMA_VERSION {
             return Ok(());
@@ -98,10 +94,8 @@ impl Store {
     }
 
     pub fn get<T: DeserializeOwned>(&self, key: &str) -> Result<Option<T>> {
-        let v: Option<String> = self
-            .conn
-            .query_row("SELECT value FROM settings WHERE key=?", [key], |r| r.get(0))
-            .optional()?;
+        let v: Option<String> =
+            self.conn.query_row("SELECT value FROM settings WHERE key=?", [key], |r| r.get(0)).optional()?;
         Ok(v.and_then(|v| serde_json::from_str(&v).ok()))
     }
 

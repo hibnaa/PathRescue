@@ -3,9 +3,9 @@
 
 use crate::error::{Error, Result};
 use crate::index::Control;
+use crate::paths;
 use crate::platform::{self, JournalPos, Presence};
 use crate::store::{now, Store};
-use crate::paths;
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
 use std::collections::HashSet;
@@ -50,7 +50,8 @@ impl Store {
         if last.is_some_and(|l| paths::key(Path::new(&l)) == paths::key(new)) {
             return Ok(false);
         }
-        let cross = paths::fold(&paths::root(old).to_string_lossy()) != paths::fold(&paths::root(new).to_string_lossy());
+        let cross =
+            paths::fold(&paths::root(old).to_string_lossy()) != paths::fold(&paths::root(new).to_string_lossy());
         self.conn.execute(
             "INSERT INTO moves(old_path,new_path,old_key,is_dir,method,cross_volume,detected_at) VALUES(?,?,?,?,?,?,?)",
             params![old.to_string_lossy(), new.to_string_lossy(), key, is_dir, method, cross, now()],
@@ -195,10 +196,8 @@ impl Store {
                 control.checkpoint()?;
                 self.apply_rename(&vol.root, *volume, id)?;
             }
-            self.conn.execute(
-                "UPDATE roots SET usn=? WHERE volume=? AND journal=?",
-                params![next.usn, volume, journal],
-            )?;
+            self.conn
+                .execute("UPDATE roots SET usn=? WHERE volume=? AND journal=?", params![next.usn, volume, journal])?;
         }
         report.moves = self.moves_after(before, 1000)?;
         Ok(report)

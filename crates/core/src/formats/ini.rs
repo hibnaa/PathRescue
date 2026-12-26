@@ -13,10 +13,7 @@ pub fn scan(text: &str) -> Result<Vec<Node>> {
             continue;
         }
         if let Some(rest) = body.strip_prefix('[') {
-            let name = rest
-                .split_once(']')
-                .ok_or_else(|| parse_err("INI", base, "unterminated section header"))?
-                .0;
+            let name = rest.split_once(']').ok_or_else(|| parse_err("INI", base, "unterminated section header"))?.0;
             section = format!("/{}", esc(name));
             continue;
         }

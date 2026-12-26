@@ -136,7 +136,10 @@ impl Store {
             pool.entry(paths::key(&p)).or_insert((p, None));
         };
         if let Some(id) = h.id {
-            for v in platform::volumes().into_iter().filter(|v| v.serial == id.volume && v.persistent_ids) {
+            // Usually the file is still on the drive its old path names.
+            let old = platform::volume(missing).filter(|v| v.serial == id.volume);
+            let volumes = old.map_or_else(platform::volumes, |v| vec![v]);
+            for v in volumes.into_iter().filter(|v| v.serial == id.volume && v.persistent_ids) {
                 if let Some(p) = platform::path_by_id(&v.root, id.id) {
                     offer(p);
                 }
@@ -184,7 +187,8 @@ impl Store {
             .map(|(k, (p, mv))| score(missing, &h, p, mv, moved, only_name_match.as_ref() == Some(&k)))
             .collect();
         out.sort_by(|a, b| {
-            (b.level, b.points, a.path.as_os_str().len()).cmp(&(a.level, a.points, b.path.as_os_str().len()))
+            (b.level, b.points, a.path.as_os_str().len())
+                .cmp(&(a.level, a.points, b.path.as_os_str().len()))
                 .then_with(|| a.path.cmp(&b.path))
         });
         out.truncate(MAX_RESULTS);
@@ -195,7 +199,9 @@ impl Store {
     fn entries_named(&self, name: &str, is_dir: Option<bool>) -> Result<Vec<PathBuf>> {
         let ids: Vec<i64> = self
             .conn
-            .prepare_cached("SELECT id FROM entries WHERE key=?1 AND gone=0 AND kind<>2 AND (?2 IS NULL OR kind=?2) LIMIT ?3")?
+            .prepare_cached(
+                "SELECT id FROM entries WHERE key=?1 AND gone=0 AND kind<>2 AND (?2 IS NULL OR kind=?2) LIMIT ?3",
+            )?
             .query_map(params![paths::fold(name), is_dir.map(|d| d as i64), MAX_BY_NAME as i64], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         self.paths_of(ids)
@@ -207,7 +213,9 @@ impl Store {
         let Some(pid) = self.entry_at(parent)? else { return Ok(vec![]) };
         let ids = self
             .conn
-            .prepare_cached("SELECT id FROM entries WHERE parent=? AND gone=0 AND kind=0 AND size=? AND mtime=? LIMIT 20")?
+            .prepare_cached(
+                "SELECT id FROM entries WHERE parent=? AND gone=0 AND kind=0 AND size=? AND mtime=? LIMIT 20",
+            )?
             .query_map(params![pid, size as i64, mtime], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         self.paths_of(ids)
@@ -216,7 +224,9 @@ impl Store {
     fn repos_with_remote(&self, remote: &str) -> Result<Vec<PathBuf>> {
         let ids = self
             .conn
-            .prepare_cached("SELECT r.entry FROM repos r JOIN entries e ON e.id=r.entry WHERE r.remote=? AND e.gone=0 LIMIT 50")?
+            .prepare_cached(
+                "SELECT r.entry FROM repos r JOIN entries e ON e.id=r.entry WHERE r.remote=? AND e.gone=0 LIMIT 50",
+            )?
             .query_map([remote], |r| r.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         self.paths_of(ids)
@@ -254,7 +264,9 @@ fn score(missing: &Path, h: &Hints, path: PathBuf, mv: Option<bool>, moved: &[Re
         .components()
         .rev()
         .zip(path.components().rev())
-        .take_while(|(a, b)| paths::fold(&a.as_os_str().to_string_lossy()) == paths::fold(&b.as_os_str().to_string_lossy()))
+        .take_while(|(a, b)| {
+            paths::fold(&a.as_os_str().to_string_lossy()) == paths::fold(&b.as_os_str().to_string_lossy())
+        })
         .count() as i32;
     if tail > 0 {
         s.add(Fact::SameName, 20);
@@ -321,7 +333,7 @@ fn score(missing: &Path, h: &Hints, path: PathBuf, mv: Option<bool>, moved: &[Re
             }
         }
         if h.git_commit.as_ref().is_some_and(|c| git::has_commit(&path, c)) {
-            s.add(Fact::HasCommit, 25);
+            s.add(Fact::HasCommit, 35);
         }
     }
     let together = moved.iter().any(|r| {
@@ -335,8 +347,16 @@ fn score(missing: &Path, h: &Hints, path: PathBuf, mv: Option<bool>, moved: &[Re
     let level = match (s.proven, s.contradiction) {
         (true, false) => Level::Verified,
         // The same file may legitimately have been edited since; identity still holds.
-        (true, true) if s.evidence.iter().any(|e| matches!(e.fact, Fact::SameFileId | Fact::MoveRecorded)) => Level::Strong,
-        (_, true) => if points >= 35 { Level::Possible } else { Level::Weak },
+        (true, true) if s.evidence.iter().any(|e| matches!(e.fact, Fact::SameFileId | Fact::MoveRecorded)) => {
+            Level::Strong
+        }
+        (_, true) => {
+            if points >= 35 {
+                Level::Possible
+            } else {
+                Level::Weak
+            }
+        }
         _ if points >= 60 => Level::Strong,
         _ if points >= 35 => Level::Possible,
         _ => Level::Weak,

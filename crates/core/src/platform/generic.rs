@@ -88,3 +88,9 @@ pub fn read_shortcut(_: &Path) -> Result<Shortcut> {
 pub fn write_shortcut(_: &Path, _: &Path, _: Option<&str>, _: Option<&str>, _: Option<&str>) -> Result<()> {
     Err(Error::Unsupported("shortcuts".into()))
 }
+pub fn link_count(_: &Path) -> Result<u32> {
+    Ok(1)
+}
+pub fn shortcut_folders() -> Vec<(PathBuf, bool)> {
+    vec![]
+}

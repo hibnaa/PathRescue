@@ -31,7 +31,11 @@ fn listing_reports_links_without_following_them() {
     fs::create_dir(t.path().join("real")).unwrap();
     fs::write(t.path().join("f.bin"), [0; 1234]).unwrap();
     let st = std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"]).arg(t.path().join("loop")).arg(t.path()).output().unwrap();
+        .args(["/c", "mklink", "/J"])
+        .arg(t.path().join("loop"))
+        .arg(t.path())
+        .output()
+        .unwrap();
     assert!(st.status.success());
     let mut v = vec![];
     list_dir(t.path(), &mut |e| v.push(e)).unwrap();

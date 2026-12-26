@@ -13,11 +13,7 @@ pub enum Error {
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
     #[error("invalid {format} at byte {offset}: {message}")]
-    Parse {
-        format: &'static str,
-        offset: usize,
-        message: String,
-    },
+    Parse { format: &'static str, offset: usize, message: String },
     #[error("unsupported: {0}")]
     Unsupported(String),
     #[error("{0} is in use by another program")]

@@ -114,15 +114,15 @@ impl Store {
             .query_row([&key], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
             .optional()?;
         if let Some((size, mtime, seen)) = prev {
-            let same = if m.is_dir { now() - seen < 24 * 3600 } else { size == Some(m.size as i64) && mtime == Some(m.mtime) };
+            let same =
+                if m.is_dir { now() - seen < 24 * 3600 } else { size == Some(m.size as i64) && mtime == Some(m.mtime) };
             if same {
                 return Ok(());
             }
         }
         let h = describe(path)?;
-        self.conn
-            .prepare_cached("INSERT OR REPLACE INTO known VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")?
-            .execute(params![
+        self.conn.prepare_cached("INSERT OR REPLACE INTO known VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")?.execute(
+            params![
                 key,
                 path.to_string_lossy(),
                 m.is_dir,
@@ -136,7 +136,8 @@ impl Store {
                 h.git_commit,
                 serde_json::to_string(&h.children).expect("strings"),
                 now()
-            ])?;
+            ],
+        )?;
         Ok(())
     }
 

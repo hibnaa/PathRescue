@@ -271,11 +271,7 @@ pub fn journal_position(root: &Path) -> Result<(JournalPos, i64)> {
 /// Windows deliberately blanks file names in this mode, so records only say which file ids
 /// changed; the caller resolves current paths through [`path_by_id`] and old paths from the index.
 /// Returns `Refused` when the journal was recreated or truncated past `from`.
-pub fn read_journal(
-    root: &Path,
-    from: JournalPos,
-    each: &mut dyn FnMut(JournalRecord),
-) -> Result<JournalPos> {
+pub fn read_journal(root: &Path, from: JournalPos, each: &mut dyn FnMut(JournalRecord)) -> Result<JournalPos> {
     let f = open_volume_root(root)?;
     let d = query_journal(root, &f)?;
     if d.UsnJournalID != from.journal || from.usn < d.FirstUsn {
@@ -334,19 +330,21 @@ pub fn read_journal(
 /// Opens a file so that nobody else can write to it while the handle lives. Fails with
 /// [`Error::InUse`] if another program already has it open for writing.
 pub fn open_guarded(path: &Path) -> Result<File> {
-    OpenOptions::new()
-        .read(true)
-        .share_mode(FILE_SHARE_READ.0 | FILE_SHARE_DELETE.0)
-        .open(path)
-        .at(path)
+    OpenOptions::new().read(true).share_mode(FILE_SHARE_READ.0 | FILE_SHARE_DELETE.0).open(path).at(path)
+}
+
+/// Number of hard links; replacing a file that has several would silently separate them.
+pub fn link_count(path: &Path) -> Result<u32> {
+    let f = open_attrs(path).at(path)?;
+    let mut i = BY_HANDLE_FILE_INFORMATION::default();
+    unsafe { GetFileInformationByHandle(handle(&f), &mut i) }.map_err(|e| win(path, e))?;
+    Ok(i.nNumberOfLinks)
 }
 
 /// Swaps in new content, keeping the target's ACL, attributes, creation time and streams.
 pub fn replace_file(target: &Path, replacement: &Path) -> Result<()> {
-    unsafe {
-        ReplaceFileW(&wide(target), &wide(replacement), PCWSTR::null(), REPLACE_FILE_FLAGS(0), None, None)
-    }
-    .map_err(|e| win(target, e))
+    unsafe { ReplaceFileW(&wide(target), &wide(replacement), PCWSTR::null(), REPLACE_FILE_FLAGS(0), None, None) }
+        .map_err(|e| win(target, e))
 }
 
 /// Rename that never overwrites and never silently turns into a copy to another volume.
@@ -381,6 +379,27 @@ pub fn lower_thread_priority() {
     let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) };
 }
 
+/// Desktop, Start menu and taskbar folders: (path, shared by all users).
+pub fn shortcut_folders() -> Vec<(PathBuf, bool)> {
+    let known = |id| unsafe {
+        let p = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+        let s = p.to_string().ok();
+        CoTaskMemFree(Some(p.0 as *const c_void));
+        s.map(PathBuf::from)
+    };
+    let mut v = vec![];
+    for (id, shared) in [
+        (&FOLDERID_Desktop, false),
+        (&FOLDERID_Programs, false),
+        (&FOLDERID_PublicDesktop, true),
+        (&FOLDERID_CommonPrograms, true),
+    ] {
+        v.extend(known(id).map(|p| (p, shared)));
+    }
+    v.extend(known(&FOLDERID_RoamingAppData).map(|p| (p.join(r"Microsoft\Internet Explorer\Quick Launch"), false)));
+    v
+}
+
 struct Com(bool);
 
 impl Com {
@@ -399,8 +418,7 @@ impl Drop for Com {
 
 fn load_link(path: &Path, mode: STGM) -> Result<(IShellLinkW, IPersistFile)> {
     unsafe {
-        let link: IShellLinkW =
-            CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(|e| win(path, e))?;
+        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(|e| win(path, e))?;
         let file: IPersistFile = link.cast().map_err(|e| win(path, e))?;
         file.Load(&HSTRING::from(path.as_os_str()), mode).map_err(|e| win(path, e))?;
         Ok((link, file))
@@ -457,12 +475,17 @@ pub fn write_shortcut(
     let _com = Com::new();
     let (link, file) = load_link(source, STGM_READ)?;
     unsafe {
-        let mut run = || -> ::windows::core::Result<()> {
+        let run = || -> ::windows::core::Result<()> {
+            let mut old_dir = [0u16; 1024];
+            link.GetWorkingDirectory(&mut old_dir)?;
             if let Some(t) = target {
                 link.SetPath(&HSTRING::from(t))?;
             }
-            if let Some(w) = working_dir {
-                link.SetWorkingDirectory(&HSTRING::from(w))?;
+            // SetPath silently moves the working directory along if it was the target's folder.
+            // Write it explicitly so that only what the user approved changes.
+            match working_dir {
+                Some(w) => link.SetWorkingDirectory(&HSTRING::from(w))?,
+                None => link.SetWorkingDirectory(PCWSTR(old_dir.as_ptr()))?,
             }
             if let Some(i) = icon {
                 let mut buf = [0u16; 1024];
@@ -475,7 +498,6 @@ pub fn write_shortcut(
         run().map_err(|e| win(dest, e))
     }
 }
-
 
 /// Creates a new shortcut. Used by the test-suite to build fixtures.
 pub fn create_shortcut(dest: &Path, target: &Path, working_dir: &Path, args: &str) -> Result<()> {
